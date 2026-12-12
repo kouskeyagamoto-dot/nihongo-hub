@@ -1,0 +1,446 @@
+// N3 lesson content. Same format as content-n5n4.ts.
+export default `
+n3-1
+x: A personal rule or habit you decided on and keep doing.
+f: Verb dictionary form ／ ない-form + ことにしている
+e: 毎晩、寝る前に日記を書く{ことにしている}。|まいばん、ねるまえににっきをかくことにしている。|I make it a rule to write in my diary before bed.
+e: 平日はお酒を飲まない{ことにしています}。|へいじつはおさけをのまないことにしています。|I make it a rule not to drink on weekdays.
+
+n3-2
+x: You make an ongoing effort to do something. Softer than ことにしている: it's an effort, not a strict rule.
+f: Verb dictionary form ／ ない-form + ようにしている
+e: できるだけ階段を使う{ようにしています}。|できるだけかいだんをつかうようにしています。|I try to take the stairs as much as I can.
+e: 夜遅くは食べない{ようにしている}。|よるおそくはたべないようにしている。|I try not to eat late at night.
+
+n3-3
+x: That explains it, no wonder. A conclusion that follows naturally from what you know.
+f: Plain form + わけだ (な-adj ・ Noun + な ／ である + わけだ)
+e: 十年も住んでいたのか。日本語が上手な{わけだ}。|じゅうねんもすんでいたのか。にほんごがじょうずなわけだ。|You lived there ten years? No wonder your Japanese is good.
+e: 窓が開いている。寒い{わけだ}。|まどがあいている。さむいわけだ。|The window's open. That's why it's cold.
+
+n3-4
+x: It's not that. Partly denies something, or heads off a wrong assumption.
+f: Plain form + わけではない
+e: 嫌いな{わけではない}けど、あまり食べない。|きらいなわけではないけど、あまりたべない。|It's not that I dislike it, I just don't eat it much.
+e: 全部分かる{わけではありません}。|ぜんぶわかるわけではありません。|It's not that I understand everything.
+
+n3-5
+x: There's no way. A strong denial based on reasoning.
+f: Plain form + わけがない
+e: そんな高いもの、買える{わけがない}。|そんなたかいもの、かえるわけがない。|There's no way I can buy something that expensive.
+e: 彼が嘘をつく{わけがない}。|かれがうそをつくわけがない。|There's no way he'd lie.
+
+n3-6
+x: Can't possibly be. A confident denial based on facts. The opposite of はずだ.
+f: Plain form + はずがない (Noun + の)
+e: 鍵をかけたから、開いている{はずがない}。|かぎをかけたから、あいているはずがない。|I locked it, so it can't possibly be open.
+e: 彼女がそんなことを言う{はずがない}。|かのじょがそんなことをいうはずがない。|She'd never say something like that.
+
+n3-7
+x: Should, ought to. A strong opinion about what's right. する can become すべき.
+f: Verb dictionary form + べきだ ／ べきではない
+e: 約束は守る{べきだ}。|やくそくはまもるべきだ。|You should keep your promises.
+e: 人の悪口を言う{べきではない}。|ひとのわるぐちをいうべきではない。|You shouldn't speak badly of people.
+
+n3-8
+x: There's no need to. Used to reassure someone.
+f: Verb dictionary form + ことはない
+e: そんなに心配する{ことはない}よ。|そんなにしんぱいすることはないよ。|There's no need to worry that much.
+e: わざわざ来る{ことはありません}。|わざわざくることはありません。|There's no need to come all the way here.
+
+n3-9
+x: To the extent that, so much that. Also used in comparisons: AはBほど〜ない means A is not as … as B.
+f: Plain form ／ Noun + ほど
+e: 泣きたい{ほど}疲れた。|なきたいほどつかれた。|I'm so tired I could cry.
+e: 今年は去年{ほど}暑くない。|ことしはきょねんほどあつくない。|This year isn't as hot as last year.
+
+n3-10
+x: The more A, the more B. Repeat the verb or adjective: ば-form, then dictionary form + ほど.
+f: Verb ば + Verb dictionary form + ほど
+e: 練習すれ{ば}する{ほど}上手になる。|れんしゅうすればするほどじょうずになる。|The more you practise, the better you get.
+e: 考えれ{ば}考える{ほど}分からなくなる。|かんがえればかんがえるほどわからなくなる。|The more I think about it, the less I understand.
+
+n3-11
+x: About (an amount), or to the degree that. Also "at least", as in これくらい (at least this much).
+f: Number ／ Plain form + くらい ・ ぐらい
+e: 駅まで十分{くらい}です。|えきまでじゅっぷんくらいです。|It's about ten minutes to the station.
+e: 立てない{くらい}足が痛い。|たてないくらいあしがいたい。|My leg hurts so much I can't stand.
+
+n3-12
+x: As, in the role or capacity of.
+f: Noun + として
+e: 通訳{として}会議に出ました。|つうやくとしてかいぎにでました。|I attended the meeting as an interpreter.
+e: 趣味{として}絵を描いています。|しゅみとしてえをかいています。|I paint as a hobby.
+
+n3-13
+x: For, from the point of view of. Used with judgements like important or difficult.
+f: Noun + にとって
+e: 私{にとって}家族が一番大切です。|わたしにとってかぞくがいちばんたいせつです。|For me, family is the most important thing.
+e: 子ども{にとって}この本は難しい。|こどもにとってこのほんはむずかしい。|This book is difficult for children.
+
+n3-14
+x: About, concerning. Used with talking, thinking, researching and so on.
+f: Noun + について
+e: 日本の文化{について}話しましょう。|にほんのぶんかについてはなしましょう。|Let's talk about Japanese culture.
+e: その件{について}調べています。|そのけんについてしらべています。|I'm looking into that matter.
+
+n3-15
+x: Toward (a person or thing), or in contrast to.
+f: Noun + に対して ／ Plain form + のに対して
+e: お客様{に対して|にたいして}失礼なことを言ってはいけない。|おきゃくさまにたいしてしつれいなことをいってはいけない。|You mustn't be rude to customers.
+e: 兄は背が高いの{に対して|にたいして}、弟は低い。|あにはせがたかいのにたいして、おとうとはひくい。|My older brother is tall, whereas my younger one is short.
+
+n3-16
+x: By (a means or an agent), or depending on. による comes before a noun.
+f: Noun + によって ／ による + Noun
+e: 人{によって}考え方が違う。|ひとによってかんがえかたがちがう。|Ways of thinking differ from person to person.
+e: この小説は有名な作家{によって}書かれた。|このしょうせつはゆうめいなさっかによってかかれた。|This novel was written by a famous author.
+
+n3-17
+x: According to. Gives the source of what you heard, usually ending with そうだ or らしい.
+f: Noun + によると
+e: 天気予報{によると}、明日は雨だそうです。|てんきよほうによると、あしたはあめだそうです。|According to the weather forecast, it'll rain tomorrow.
+e: ニュース{によると}、事故があったらしい。|ニュースによると、じこがあったらしい。|According to the news, there was an accident.
+
+n3-18
+x: Compared to.
+f: Noun + に比べて
+e: 去年{に比べて|にくらべて}、今年は雪が多い。|きょねんにくらべて、ことしはゆきがおおい。|Compared to last year, there's more snow this year.
+e: 東京{に比べて|にくらべて}、大阪は物価が安い。|とうきょうにくらべて、おおさかはぶっかがやすい。|Prices in Osaka are lower than in Tokyo.
+
+n3-19
+x: Regarding. A more formal について, common in business. Before a noun it becomes に関する.
+f: Noun + に関して ／ に関する + Noun
+e: 新製品{に関して|にかんして}、ご質問はありますか。|しんせいひんにかんして、ごしつもんはありますか。|Do you have any questions about the new product?
+e: 環境{に関する|にかんする}本を読んだ。|かんきょうにかんするほんをよんだ。|I read a book about the environment.
+
+n3-20
+x: Every time A happens, B happens.
+f: Verb dictionary form ／ Noun + の + たびに
+e: この歌を聞く{たびに}、高校時代を思い出す。|このうたをきくたびに、こうこうじだいをおもいだす。|Every time I hear this song, I remember high school.
+e: 旅行の{たびに}お土産を買ってきてくれる。|りょこうのたびにおみやげをかってきてくれる。|Every time they travel, they bring me back a souvenir.
+
+n3-21
+x: While a state lasts, before it changes. Do it while you still can.
+f: Verb dictionary form ／ ない-form ／ adj + うちに
+e: 温かい{うちに}食べてください。|あたたかいうちにたべてください。|Please eat it while it's warm.
+e: 暗くならない{うちに}帰りましょう。|くらくならないうちにかえりましょう。|Let's go home before it gets dark.
+
+n3-22
+x: Right in the middle of something, usually when an interruption happens.
+f: Verb ている ／ Noun + の + 最中に
+e: 会議の{最中に|さいちゅうに}電話が鳴った。|かいぎのさいちゅうにでんわがなった。|The phone rang right in the middle of the meeting.
+e: 食事をしている{最中に|さいちゅうに}停電した。|しょくじをしているさいちゅうにていでんした。|The power went out while we were eating.
+
+n3-23
+x: While you're at it, taking the opportunity of doing A to also do B.
+f: Verb dictionary ／ た-form ／ Noun + の + ついでに
+e: 買い物の{ついでに}、郵便局に寄った。|かいもののついでに、ゆうびんきょくによった。|While I was out shopping, I stopped by the post office.
+e: コンビニに行く{ついでに}、牛乳を買ってきて。|コンビニにいくついでに、ぎゅうにゅうをかってきて。|While you're going to the convenience store, get some milk.
+
+n3-24
+x: Exactly as, in the same way as. After a noun it can also be どおり.
+f: Verb dictionary ／ た-form ／ Noun + の + とおりに ／ Noun + どおり
+e: 説明書の{とおりに}組み立ててください。|せつめいしょのとおりにくみたててください。|Please assemble it exactly as the manual says.
+e: 私が言った{とおりに}してください。|わたしがいったとおりにしてください。|Please do it exactly as I said.
+
+n3-25
+x: Like, such as. Gives an example or a resemblance. みたいな is casual, のような is neutral.
+f: Noun + みたいな ／ のような + Noun
+e: 東京{みたいな}大きい町に住みたい。|とうきょうみたいなおおきいまちにすみたい。|I want to live in a big city like Tokyo.
+e: 夢{のような}一日だった。|ゆめのようないちにちだった。|It was a day like a dream.
+
+n3-26
+x: -ish, tends to. Casual, and often a little negative.
+f: Noun ／ Verb stem ／ い-adj stem + っぽい
+e: この服は子ども{っぽい}。|このふくはこどもっぽい。|These clothes are childish.
+e: 最近、忘れ{っぽく}なった。|さいきん、わすれっぽくなった。|I've become forgetful lately.
+
+n3-27
+x: Typical of, just like what you'd expect. Different from らしい meaning "apparently".
+f: Noun + らしい
+e: 今日は春{らしい}天気ですね。|きょうははるらしいてんきですね。|It's real spring weather today.
+e: 文句を言うなんて、彼{らしくない}。|もんくをいうなんて、かれらしくない。|Complaining isn't like him.
+
+n3-28
+x: Pretend to.
+f: Plain form ／ Noun + の + ふりをする
+e: 聞こえない{ふりをした}。|きこえないふりをした。|I pretended not to hear.
+e: 弟は寝ている{ふりをしている}。|おとうとはねているふりをしている。|My little brother is pretending to be asleep.
+
+n3-29
+x: Thanks to. A good result you're grateful for.
+f: Plain form ／ Noun + の + おかげで
+e: 先生の{おかげで}、合格できました。|せんせいのおかげで、ごうかくできました。|Thanks to my teacher, I passed.
+e: 薬を飲んだ{おかげで}、元気になった。|くすりをのんだおかげで、げんきになった。|Thanks to the medicine, I feel better.
+
+n3-30
+x: Because of, with blame for a bad result.
+f: Plain form ／ Noun + の + せいで
+e: 雨の{せいで}、試合が中止になった。|あめのせいで、しあいがちゅうしになった。|The match was cancelled because of the rain.
+e: 寝坊した{せいで}、電車に乗り遅れた。|ねぼうしたせいで、でんしゃにのりおくれた。|I missed the train because I overslept.
+
+n3-31
+x: Due to. A formal way to give a cause, common in announcements.
+f: Plain form ／ Noun + の + ため(に)
+e: 事故の{ため}、電車が遅れています。|じこのため、でんしゃがおくれています。|The train is delayed due to an accident.
+e: 大雪の{ため}、学校は休みです。|おおゆきのため、がっこうはやすみです。|School is closed due to heavy snow.
+
+n3-32
+x: From A through B: a rough span of time or area.
+f: Noun A + から + Noun B + にかけて
+e: 今夜から明日{にかけて}雨が降るでしょう。|こんやからあしたにかけてあめがふるでしょう。|It will rain from tonight through tomorrow.
+e: 関東から東北{にかけて}地震がありました。|かんとうからとうほくにかけてじしんがありました。|There was an earthquake from Kanto through Tohoku.
+
+n3-33
+x: Centred on, mainly.
+f: Noun + を中心に
+e: この店は若い人{を中心に|をちゅうしんに}人気がある。|このみせはわかいひとをちゅうしんににんきがある。|This shop is popular, mainly with young people.
+e: 駅{を中心に|をちゅうしんに}町が広がっている。|えきをちゅうしんにまちがひろがっている。|The town spreads out around the station.
+
+n3-34
+x: Through, via. A means, or a whole period of time.
+f: Noun + を通して
+e: 友達{を通して|をとおして}彼女と知り合った。|ともだちをとおしてかのじょとしりあった。|I met her through a friend.
+e: この島は一年{を通して|をとおして}暖かい。|このしまはいちねんをとおしてあたたかい。|This island is warm all year round.
+
+n3-35
+x: Together with, or as one thing changes another changes too. Formal.
+f: Noun ／ Verb dictionary form + とともに
+e: 家族{とともに}新年を迎えた。|かぞくとともにしんねんをむかえた。|I welcomed the new year with my family.
+e: 年をとる{とともに}、体力が落ちる。|としをとるとともに、たいりょくがおちる。|Your stamina drops as you age.
+
+n3-36
+x: As A changes, B changes too. Also "in accordance with" rules or instructions.
+f: Verb dictionary form ／ Noun + にしたがって
+e: 山を登る{にしたがって}、寒くなった。|やまをのぼるにしたがって、さむくなった。|It got colder as we climbed the mountain.
+e: 係員の指示{にしたがって}ください。|かかりいんのしじにしたがってください。|Please follow the staff's instructions.
+
+n3-37
+x: As, with gradual change: as A progresses, B gradually changes.
+f: Verb dictionary form ／ Noun + につれて
+e: 時間が経つ{につれて}、痛みが消えた。|じかんがたつにつれて、いたみがきえた。|As time passed, the pain went away.
+e: 日本語が上達する{につれて}、日本の生活が楽しくなった。|にほんごがじょうたつするにつれて、にほんのせいかつがたのしくなった。|As my Japanese improved, life in Japan got more fun.
+
+n3-38
+x: Not only A (but also B). B usually takes も.
+f: Plain form ／ Noun + だけでなく
+e: 彼は英語{だけでなく}、中国語も話せる。|かれはえいごだけでなく、ちゅうごくごもはなせる。|He speaks not only English but Chinese too.
+e: この店は安い{だけでなく}、おいしい。|このみせはやすいだけでなく、おいしい。|This place isn't just cheap, it's tasty too.
+
+n3-39
+x: There's no choice but to. The only option left.
+f: Verb dictionary form + しかない
+e: 終電がないから、歩いて帰る{しかない}。|しゅうでんがないから、あるいてかえるしかない。|There's no last train, so I have no choice but to walk home.
+e: もうやる{しかない}。|もうやるしかない。|There's nothing for it but to do it.
+
+n3-40
+x: Without doing. A written or formal ないで. する becomes せずに.
+f: Verb ない-stem + ずに (する → せずに)
+e: 朝ご飯を食べ{ずに}出かけた。|あさごはんをたべずにでかけた。|I went out without eating breakfast.
+e: 誰にも相談せ{ずに}決めた。|だれにもそうだんせずにきめた。|I decided without consulting anyone.
+
+n3-41
+x: Can't, for social or moral reasons. You'd like to, but it wouldn't be right.
+f: Verb dictionary form + わけにはいかない
+e: 明日は大事な会議だから、休む{わけにはいかない}。|あしたはだいじなかいぎだから、やすむわけにはいかない。|Tomorrow's an important meeting, so I can't take the day off.
+e: 先輩の誘いを断る{わけにはいかない}。|せんぱいのさそいをことわるわけにはいかない。|I can't really turn down my senior's invitation.
+
+n3-42
+x: Unbearably, extremely. A strong feeling or sensation, usually about yourself.
+f: Verb て-form ／ い-adj くて ／ な-adj で + たまらない
+e: 暑く{てたまらない}。|あつくてたまらない。|It's unbearably hot.
+e: 国の家族に会いたく{てたまらない}。|くにのかぞくにあいたくてたまらない。|I'm dying to see my family back home.
+
+n3-43
+x: Can't help it, extremely. Close to てたまらない but more casual.
+f: Verb て-form ／ い-adj くて ／ な-adj で + しょうがない
+e: 眠く{てしょうがない}。|ねむくてしょうがない。|I'm so sleepy I can't stand it.
+e: 結果が気になっ{てしょうがない}。|けっかがきになってしょうがない。|I can't stop thinking about the results.
+
+n3-44
+x: Was it…? Checks something you've forgotten. Casual.
+f: Plain form (often past) + っけ
+e: 会議は何時だった{っけ}？|かいぎはなんじだったっけ？|What time was the meeting again?
+e: あの人、誰だ{っけ}。|あのひと、だれだっけ。|Who was that person again?
+
+n3-45
+x: A casual と or という for quoting, or a casual は for a topic.
+f: Plain form ／ Noun + って
+e: 田中さん、明日来られない{って}。|たなかさん、あしたこられないって。|Tanaka says they can't come tomorrow.
+e: 日本語{って}難しいね。|にほんごってむずかしいね。|Japanese is hard, isn't it.
+
+n3-46
+x: Such a thing as. Shows surprise, dismissal or contempt.
+f: Plain form ／ Noun + なんて
+e: 彼が会社を辞める{なんて}、信じられない。|かれがかいしゃをやめるなんて、しんじられない。|I can't believe he's quitting the company.
+e: 宿題{なんて}やりたくない。|しゅくだいなんてやりたくない。|I don't want to do stupid homework.
+
+n3-47
+x: Precisely, this one and no other. Strong emphasis.
+f: Noun + こそ
+e: 今度{こそ}合格するぞ。|こんどこそごうかくするぞ。|This time I'll pass for sure.
+e: こちら{こそ}、よろしくお願いします。|こちらこそ、よろしくおねがいします。|The pleasure is all mine.
+
+n3-48
+x: Even. Picks an extreme example to stress that something is surprising.
+f: Noun + さえ
+e: 忙しくて、水を飲む時間{さえ}なかった。|いそがしくて、みずをのむじかんさえなかった。|I was so busy I didn't even have time to drink water.
+e: 漢字どころか、ひらがな{さえ}書けない。|かんじどころか、ひらがなさえかけない。|Forget kanji, they can't even write hiragana.
+
+n3-49
+x: If only A, then B. A is all it takes.
+f: Noun + さえ + ば-form ／ Verb stem + さえ + すれば
+e: 時間{さえ}あれば、旅行に行けるのに。|じかんさえあれば、りょこうにいけるのに。|If only I had the time, I could go travelling.
+e: この薬を飲み{さえ}すれば治ります。|このくすりをのみさえすればなおります。|As long as you take this medicine, you'll get better.
+
+n3-50
+x: As it is, unchanged. Leave things in their current state.
+f: Verb た-form ／ ない-form ／ Noun + の + まま
+e: 電気をつけた{まま}寝てしまった。|でんきをつけたままねてしまった。|I fell asleep with the light on.
+e: 靴の{まま}入らないでください。|くつのままはいらないでください。|Please don't come in with your shoes on.
+
+n3-51
+x: Only, or ever since. Something happened once and then nothing more.
+f: Verb た-form ／ Noun + きり
+e: 彼とは去年会った{きり}です。|かれとはきょねんあったきりです。|I haven't seen him since last year.
+e: 二人{きり}で話したい。|ふたりきりではなしたい。|I want to talk just the two of us.
+
+n3-52
+x: Almost happened, but didn't. Often a near miss.
+f: Verb dictionary form + ところだった
+e: もう少しで電車に乗り遅れる{ところだった}。|もうすこしででんしゃにのりおくれるところだった。|I almost missed the train.
+e: 危うく事故に遭う{ところだった}。|あやうくじこにあうところだった。|I nearly had an accident.
+
+n3-53
+x: When I did A, I found B. The result of trying something.
+f: Verb た-form + ところ
+e: 店に電話した{ところ}、もう閉まっていた。|みせにでんわしたところ、もうしまっていた。|When I called the shop, it was already closed.
+e: 先生に相談した{ところ}、いいアドバイスをもらえた。|せんせいにそうだんしたところ、いいアドバイスをもらえた。|When I asked my teacher, I got some good advice.
+
+n3-54
+x: Should have, a regret. With ない it means "I shouldn't have".
+f: Verb ば-form + よかった ／ なければよかった
+e: もっと早く来れ{ばよかった}。|もっとはやくくればよかった。|I should have come earlier.
+e: あんなこと、言わなけれ{ばよかった}。|あんなこと、いわなければよかった。|I shouldn't have said that.
+
+n3-55
+x: It would be good to, why don't you. Advice, or asking for advice with どうしたらいい.
+f: Verb たら-form + いい
+e: 疲れているなら、少し休ん{だらいい}よ。|つかれているなら、すこしやすんだらいいよ。|If you're tired, you should rest a bit.
+e: どうし{たらいい}ですか。|どうしたらいいですか。|What should I do?
+
+n3-56
+x: I don't mind if. Permission, more formal than てもいい.
+f: Verb て-form + もかまわない
+e: ここに座っ{てもかまいません}か。|ここにすわってもかまいませんか。|Do you mind if I sit here?
+e: 返事は明日{でもかまいません}。|へんじはあしたでもかまいません。|Tomorrow is fine for your reply.
+
+n3-57
+x: You should. Strong advice, often from someone senior.
+f: Verb dictionary form ／ ない-form + ことだ
+e: 上手になりたければ、毎日練習する{ことだ}。|じょうずになりたければ、まいにちれんしゅうすることだ。|If you want to get better, practise every day.
+e: 無理をしない{ことだ}。|むりをしないことだ。|Don't overdo it.
+
+n3-58
+x: I hear that, or in other words. Passes on information, or sums something up.
+f: Plain form + ということだ
+e: 部長は来週から出張だ{ということだ}。|ぶちょうはらいしゅうからしゅっちょうだということだ。|I hear the manager is on a business trip from next week.
+e: つまり、中止だ{ということ}ですね。|つまり、ちゅうしだということですね。|So in other words, it's cancelled.
+
+n3-59
+x: Rather than A, (it's more like) B. Rewords something more accurately.
+f: Plain form ／ Noun + というより
+e: 彼は友達{というより}家族みたいだ。|かれはともだちというよりかぞくみたいだ。|He's more like family than a friend.
+e: 今日は暖かい{というより}暑い。|きょうはあたたかいというよりあつい。|Today's not so much warm as hot.
+
+n3-60
+x: Not necessarily. Points out exceptions. Often paired with 必ずしも.
+f: Plain form + とは限らない
+e: 高い物がいい物だ{とは限らない|とはかぎらない}。|たかいものがいいものだとはかぎらない。|Expensive things aren't necessarily good things.
+e: 日本人がみんな寿司が好きだ{とは限らない|とはかぎらない}。|にほんじんがみんなすしがすきだとはかぎらない。|Not every Japanese person likes sushi.
+
+n3-61
+x: Must be, surely. A confident guess based on evidence.
+f: Plain form ／ Noun + に違いない
+e: 電気が消えている。もう寝た{に違いない|にちがいない}。|でんきがきえている。もうねたにちがいない。|The lights are off. They must have gone to bed.
+e: あれは田中さん{に違いない|にちがいない}。|あれはたなかさんにちがいない。|That must be Tanaka.
+
+n3-62
+x: The moment A happened, B happened, usually unexpectedly. Not for your own deliberate actions afterwards.
+f: Verb た-form + とたん(に)
+e: 立ち上がった{とたん}、めまいがした。|たちあがったとたん、めまいがした。|The moment I stood up, I felt dizzy.
+e: 家を出た{とたん}、雨が降り出した。|いえをでたとたん、あめがふりだした。|The moment I left the house, it started raining.
+
+n3-63
+x: Considering, for. The result is different from what you'd expect.
+f: Plain form ／ Noun + の + わりに
+e: この店は値段の{わりに}おいしい。|このみせはねだんのわりにおいしい。|This place is good for the price.
+e: 彼は年の{わりに}若く見える。|かれはとしのわりにわかくみえる。|He looks young for his age.
+
+n3-64
+x: Even though, critical. Stronger than のに, with blame or contempt.
+f: Plain form ／ Noun + の + くせに
+e: 知っている{くせに}教えてくれない。|しっているくせにおしえてくれない。|They know, but they won't tell me.
+e: 子どもの{くせに}生意気だ。|こどものくせになまいきだ。|You're cheeky for a kid.
+
+n3-65
+x: With the past: used to. With the present: things naturally are that way, or a feeling looking back.
+f: Plain form + ものだ
+e: 子どもの頃、よくこの川で遊んだ{ものだ}。|こどものころ、よくこのかわであそんだものだ。|I used to play by this river a lot as a kid.
+e: 時間が経つのは早い{ものだ}。|じかんがたつのははやいものだ。|Time really does fly.
+
+n3-66
+x: Because. A casual, slightly childish or whiny excuse. もん is even more casual.
+f: Plain form + もの ／ もん
+e: だって、知らなかったんだ{もん}。|だって、しらなかったんだもん。|Well, I didn't know!
+e: 行きたくない。疲れた{もの}。|いきたくない。つかれたもの。|I don't want to go. I'm tired.
+
+n3-67
+x: Could you please? A very polite request, softer than てください.
+f: Verb て-form + いただけませんか
+e: もう一度説明し{ていただけませんか}。|もういちどせつめいしていただけませんか。|Could you please explain it once more?
+e: 少し待っ{ていただけませんか}。|すこしまっていただけませんか。|Could you please wait a moment?
+
+n3-68
+x: Each, at a time. Divides something into equal amounts.
+f: Number ／ quantity + ずつ
+e: 一人二つ{ずつ}取ってください。|ひとりふたつずつとってください。|Please take two each.
+e: 毎日少し{ずつ}勉強しています。|まいにちすこしずつべんきょうしています。|I study a little at a time every day.
+
+n3-69
+x: Every other, at intervals of. With time it means every N units.
+f: Number + おきに
+e: 一日{おきに}ジムに行きます。|いちにちおきにジムにいきます。|I go to the gym every other day.
+e: バスは十分{おきに}来ます。|バスはじゅっぷんおきにきます。|The bus comes every ten minutes.
+
+n3-70
+x: Tend to, prone to. Usually something bad.
+f: Verb stem ／ Noun + がち
+e: 冬は風邪をひき{がち}だ。|ふゆはかぜをひきがちだ。|I tend to catch colds in winter.
+e: 最近、曇り{がち}の天気が続いている。|さいきん、くもりがちのてんきがつづいている。|We've been having mostly cloudy weather lately.
+
+n3-71
+x: A slight touch of, a bit. Often physical conditions.
+f: Noun ／ Verb stem + 気味
+e: 今日は風邪{気味|ぎみ}です。|きょうはかぜぎみです。|I've got a bit of a cold today.
+e: 最近、太り{気味|ぎみ}だ。|さいきん、ふとりぎみだ。|I've been putting on a little weight lately.
+
+n3-72
+x: Aimed at, designed for a particular audience.
+f: Noun + 向け
+e: これは子ども{向け|むけ}の番組です。|これはこどもむけのばんぐみです。|This is a programme for children.
+e: 初心者{向け|むけ}の日本語の本を探している。|しょしんしゃむけのにほんごのほんをさがしている。|I'm looking for a Japanese book for beginners.
+
+n3-73
+x: It's not that I can't, a reluctant yes. Possible, but with some hesitation.
+f: Verb ない-form + ことはない
+e: 辛いものも食べられ{ないことはない}けど、苦手です。|からいものもたべられないことはないけど、にがてです。|It's not that I can't eat spicy food, but I'm not keen.
+e: 急げば間に合わ{ないことはない}。|いそげばまにあわないことはない。|If we hurry, we might just make it.
+
+n3-74
+x: Keeps getting more and more, usually in a bad direction.
+f: Verb dictionary form + 一方だ
+e: 物価は上がる{一方だ|いっぽうだ}。|ぶっかはあがるいっぽうだ。|Prices just keep going up.
+e: 仕事が増える{一方で|いっぽうで}、休みがない。|しごとがふえるいっぽうで、やすみがない。|My work just keeps growing and I get no rest.
+`;

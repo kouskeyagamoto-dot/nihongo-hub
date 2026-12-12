@@ -1,0 +1,140 @@
+import { useEffect, useState } from "preact/hooks";
+import { S, SEC, useStore, commit, setSecrets, type Settings as St } from "../lib/store";
+import { jaVoices, say, basicOnly } from "../lib/voice";
+import { sfx } from "../lib/sound";
+import { status, onSync, signIn, signOut, syncNow, initSync, syncReady, SETUP_SQL } from "../lib/sync";
+import { exportBackup, importBackup } from "../lib/backup";
+import { ankiAlive } from "../lib/anki";
+import { toast } from "../ui";
+
+const set = <K extends keyof St>(k: K, v: St[K]) => commit(s => { s.settings = { ...s.settings, [k]: v }; });
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+export function Settings() {
+  useStore();
+  const st = S.settings;
+  const [voices, setVoices] = useState(jaVoices());
+  const [, tick] = useState(0);
+  const [email, setEmail] = useState("");
+  const [anki, setAnki] = useState<boolean | null>(null);
+  useEffect(() => { const t = setTimeout(() => setVoices(jaVoices()), 500); const off = onSync(() => tick(n => n + 1)); return () => { clearTimeout(t); off(); }; }, []);
+
+  return (
+    <div class="page settings">
+      <h1>Settings</h1>
+
+      <section>
+        <h3>Voice</h3>
+        <label>Japanese voice
+          <select value={st.voice} onChange={e => set("voice", (e.target as HTMLSelectElement).value)}>
+            <option value="">Best available</option>
+            {voices.map(v => <option value={v.name}>{v.name}</option>)}
+          </select>
+        </label>
+        <label>Speed <input type="range" min="0.6" max="1.2" step="0.05" value={st.rate} onInput={e => set("rate", +(e.target as HTMLInputElement).value)} /> <small>{st.rate.toFixed(2)}×</small></label>
+        <button class="btn sm" onClick={() => say("こんにちは。日本語の勉強、がんばりましょう！")}>🔊 Test voice</button>
+        {basicOnly() && <p class="tip">{isIOS ? "For a much more natural voice on iPhone: Settings → Accessibility → Spoken Content → Voices → Japanese, then download Kyoko or Otoya (Enhanced or Premium). Then pick it above." : "Your device only has a basic Japanese voice. Install a Japanese voice in your system's speech settings, or turn on the neural voice below."}</p>}
+        <label class="switch"><input type="checkbox" checked={st.neural} onChange={e => set("neural", (e.target as HTMLInputElement).checked)} /> Neural voice (Google Cloud, needs a key; falls back to the device voice offline)</label>
+        {st.neural && <Secret label="Google Cloud Text-to-Speech API key" k="gtts" />}
+        <p class="muted small">Neural clips are cached on this device after the first play, so repeats work offline.</p>
+      </section>
+
+      <section>
+        <h3>Sound and feel</h3>
+        <label class="switch"><input type="checkbox" checked={st.sound} onChange={e => { set("sound", (e.target as HTMLInputElement).checked); }} /> Sound effects</label>
+        <label>Volume <input type="range" min="0.1" max="1" step="0.05" value={st.vol} onInput={e => set("vol", +(e.target as HTMLInputElement).value)} onChange={() => sfx.right(3)} /></label>
+        <div class="row wrap">
+          <button class="chipbtn" onClick={() => sfx.right(1)}>Correct</button>
+          <button class="chipbtn" onClick={() => sfx.right(5)}>Streak ×5</button>
+          <button class="chipbtn" onClick={() => sfx.wrong()}>Wrong</button>
+          <button class="chipbtn" onClick={() => sfx.learn()}>Learned</button>
+          <button class="chipbtn" onClick={() => sfx.done()}>Session done</button>
+        </div>
+        <label class="switch"><input type="checkbox" checked={st.haptics} onChange={e => set("haptics", (e.target as HTMLInputElement).checked)} /> Vibration (Android)</label>
+        <label class="switch"><input type="checkbox" checked={st.furigana} onChange={e => set("furigana", (e.target as HTMLInputElement).checked)} /> Show kana readings under examples</label>
+      </section>
+
+      <section>
+        <h3>Daily pace</h3>
+        <label>New grammar per day <input type="number" min="1" max="10" value={st.newPerDay} onChange={e => set("newPerDay", Math.max(1, Math.min(10, +(e.target as HTMLInputElement).value || 3)))} /></label>
+        <label>Daily XP goal <input type="number" min="20" max="300" step="10" value={st.goalXp} onChange={e => set("goalXp", Math.max(20, +(e.target as HTMLInputElement).value || 60))} /></label>
+      </section>
+
+      <section>
+        <h3>WaniKani</h3>
+        <Secret label="Personal access token (read-only is enough)" k="wanikani" />
+        <p class="muted small">Create one at wanikani.com → Settings → API Tokens. It stays on this device.</p>
+      </section>
+
+      <section>
+        <h3>Anki</h3>
+        <label>Deck for mined words <input value={st.ankiDeck} onChange={e => set("ankiDeck", (e.target as HTMLInputElement).value || "日本語 Hub::Mined")} /></label>
+        <label>AnkiConnect address <input value={st.ankiUrl} onChange={e => set("ankiUrl", (e.target as HTMLInputElement).value)} /></label>
+        <button class="btn sm" onClick={async () => setAnki(await ankiAlive())}>Test connection</button>
+        {anki === true && <span class="ok"> Connected ✓</span>}
+        {anki === false && <p class="tip">Not reachable. On a computer: install the AnkiConnect add-on (2055492159), open its config and add <code>{location.origin}</code> to <code>webCorsOriginList</code>, then restart Anki. On a phone, use "Download for import" in Progress instead.</p>}
+      </section>
+
+      <section>
+        <h3>Claude (optional)</h3>
+        <Secret label="Anthropic API key" k="anthropic" />
+        <p class="muted small">Only used for free conversation, speaking feedback and writing N2 lessons. Everything else runs offline. The key stays on this device and isn't synced.</p>
+      </section>
+
+      <section>
+        <h3>Sync across devices</h3>
+        <p class="muted small">Free with your own Supabase project. Keys and tokens are never uploaded.</p>
+        <label>Project URL <input placeholder="https://xyz.supabase.co" value={st.sbUrl} onChange={e => set("sbUrl", (e.target as HTMLInputElement).value.trim())} /></label>
+        <label>Anon (public) key <input value={st.sbKey} onChange={e => set("sbKey", (e.target as HTMLInputElement).value.trim())} /></label>
+        {syncReady() && !status.signedIn && <div class="row"><input type="email" placeholder="Your email" value={email} onInput={e => setEmail((e.target as HTMLInputElement).value)} /><button class="btn sm" onClick={async () => { try { await signIn(email); toast("Check your email for the sign-in link."); } catch (e) { toast((e as Error).message); } }}>Send link</button></div>}
+        {syncReady() && !status.signedIn && <button class="link" onClick={() => initSync()}>I've already signed in, check again</button>}
+        {status.signedIn && <div class="row"><span class="ok">Signed in{status.email ? " as " + status.email : ""}</span><button class="btn sm" disabled={status.busy} onClick={() => syncNow()}>{status.busy ? "Syncing…" : "Sync now"}</button><button class="btn sm ghost" onClick={() => signOut()}>Sign out</button></div>}
+        {status.last && <p class="muted small">Last synced {new Date(status.last).toLocaleTimeString()}</p>}
+        {status.err && <p class="bad small">{status.err}</p>}
+        <details><summary>One-time Supabase setup</summary>
+          <ol class="small"><li>Create a free project at supabase.com.</li><li>Open SQL Editor and run:</li></ol>
+          <pre>{SETUP_SQL}</pre>
+          <ol class="small" start={3}><li>Authentication → URL Configuration: add this page's address as a redirect URL.</li><li>Project Settings → API: copy the URL and anon key above.</li></ol>
+        </details>
+      </section>
+
+      <section>
+        <h3>Backup</h3>
+        <div class="row wrap">
+          <button class="btn sm" onClick={exportBackup}>Export backup</button>
+          <label class="btn sm ghost filebtn">Import backup<input type="file" accept="application/json,.json" onChange={async e => {
+            const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+            try { toast(importBackup(await f.text())); sfx.done(); } catch (err) { toast((err as Error).message); }
+          }} /></label>
+        </div>
+        <p class="muted small">Import also takes the backup from the old Claude study hub. If the file won't download there, copy its text and paste it here:</p>
+        <PasteImport />
+      </section>
+      <p class="muted small center">日本語 Hub · works offline once loaded · data stays on your device unless you turn on sync</p>
+    </div>
+  );
+}
+
+function Secret({ label, k }: { label: string; k: "anthropic" | "gtts" | "wanikani" }) {
+  const [v, setV] = useState(SEC[k]);
+  const [show, setShow] = useState(false);
+  return (
+    <label>{label}
+      <div class="row">
+        <input type={(show ? "text" : "password") as "text"} autoComplete="off" value={v} onInput={e => setV((e.target as HTMLInputElement).value)} onBlur={() => setSecrets({ [k]: v.trim() })} />
+        <button class="btn sm ghost" type="button" onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
+        <button class="btn sm" type="button" onClick={() => { setSecrets({ [k]: v.trim() }); toast("Saved on this device."); }}>Save</button>
+      </div>
+    </label>
+  );
+}
+
+function PasteImport() {
+  const [t, setT] = useState("");
+  return (
+    <div>
+      <textarea class="paste" rows={3} placeholder="Paste backup text" value={t} onInput={e => setT((e.target as HTMLTextAreaElement).value)} />
+      <button class="btn sm" disabled={!t.trim()} onClick={() => { try { toast(importBackup(t)); sfx.done(); setT(""); } catch (err) { toast((err as Error).message); } }}>Import pasted text</button>
+    </div>
+  );
+}

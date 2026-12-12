@@ -1,0 +1,109 @@
+import { get, set } from "idb-keyval";
+import { S, SEC } from "./store";
+
+// ---------- device voices ----------
+let voices: SpeechSynthesisVoice[] = [];
+const loadVoices = () => { voices = (window.speechSynthesis?.getVoices() || []).filter(v => v.lang.replace("_", "-").toLowerCase().startsWith("ja")); };
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.addEventListener?.("voiceschanged", loadVoices); }
+
+const score = (v: SpeechSynthesisVoice) => {
+  let s = 0; const n = v.name;
+  if (/premium|enhanced|natural|neural|online/i.test(n)) s += 10;
+  if (/kyoko|o-ren|otoya|hattori|nanami|keita|google/i.test(n)) s += 4;
+  if (v.localService) s += 1;
+  return s;
+};
+export function jaVoices() { loadVoices(); return [...voices].sort((a, b) => score(b) - score(a)); }
+export function pickVoice(): SpeechSynthesisVoice | undefined {
+  const all = jaVoices();
+  return all.find(v => v.name === S.settings.voice) || all[0];
+}
+/** True when the device only has a basic voice, so we can suggest downloading a better one. */
+export const basicOnly = () => { const v = pickVoice(); return !v || score(v) < 10; };
+
+// ---------- neural voice (Google Cloud Text-to-Speech, user's own key) ----------
+let vctx: AudioContext | null = null;
+let current: AudioBufferSourceNode | null = null;
+export function unlockVoice() {
+  if (!vctx) { const C = window.AudioContext || (window as any).webkitAudioContext; if (C) vctx = new C(); }
+  if (vctx?.state === "suspended") vctx.resume();
+  // Some iOS builds only release speech after a first utterance inside a tap.
+  if ("speechSynthesis" in window && !speechSynthesis.speaking) { const u = new SpeechSynthesisUtterance(""); speechSynthesis.speak(u); }
+}
+const hash = (s: string) => { let h = 5381; for (const ch of s) h = ((h << 5) + h + ch.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
+
+async function neural(text: string, slow: boolean): Promise<ArrayBuffer> {
+  const key = "tts:" + hash(text + (slow ? ":s" : ""));
+  const hit = await get<ArrayBuffer>(key);
+  if (hit) return hit;
+  const r = await fetch("https://texttospeech.googleapis.com/v1/text:synthesize?key=" + encodeURIComponent(SEC.gtts), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ input: { text }, voice: { languageCode: "ja-JP", name: "ja-JP-Neural2-B" }, audioConfig: { audioEncoding: "MP3", speakingRate: slow ? 0.75 : 1 } })
+  });
+  if (!r.ok) throw new Error("Neural voice failed (" + r.status + ")");
+  const j = await r.json();
+  const bin = Uint8Array.from(atob(j.audioContent), c => c.charCodeAt(0)).buffer;
+  set(key, bin);
+  return bin;
+}
+
+export type SayState = "idle" | "loading" | "speaking";
+let listener: ((s: SayState) => void) | null = null;
+export const onSay = (f: (s: SayState) => void) => { listener = f; };
+const emit = (s: SayState) => listener?.(s);
+
+export function stopSay() {
+  try { current?.stop(); } catch { /* already stopped */ }
+  current = null;
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  emit("idle");
+}
+
+/** Speak Japanese. Call straight from a tap handler: iOS refuses speech started later. */
+export function say(text: string, opts: { slow?: boolean } = {}) {
+  stopSay();
+  if (S.settings.neural && SEC.gtts && navigator.onLine) {
+    unlockVoice();
+    emit("loading");
+    neural(text, !!opts.slow).then(buf => vctx!.decodeAudioData(buf.slice(0))).then(ab => {
+      const src = vctx!.createBufferSource(); src.buffer = ab; src.connect(vctx!.destination);
+      src.onended = () => { if (current === src) { current = null; emit("idle"); } };
+      current = src; src.start(); emit("speaking");
+    }).catch(() => device(text, opts));
+    return;
+  }
+  device(text, opts);
+}
+function device(text: string, opts: { slow?: boolean }) {
+  if (!("speechSynthesis" in window)) { emit("idle"); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  const v = pickVoice(); if (v) u.voice = v;
+  u.lang = "ja-JP"; u.rate = (opts.slow ? 0.7 : 1) * S.settings.rate;
+  u.onstart = () => emit("speaking"); u.onend = u.onerror = () => emit("idle");
+  speechSynthesis.speak(u);
+  // Safari sometimes stalls the queue; a resume nudges it.
+  setTimeout(() => { if (speechSynthesis.paused) speechSynthesis.resume(); }, 120);
+}
+
+// ---------- speech recognition ----------
+const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+export const canListen = () => !!SR;
+export interface Listening { stop(): void }
+export function listen(h: { onText(t: string, final: boolean): void; onEnd(err?: string): void }): Listening | null {
+  if (!SR) return null;
+  stopSay();
+  const r = new SR();
+  r.lang = "ja-JP"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  let text = "", ended = false;
+  const end = (err?: string) => { if (!ended) { ended = true; h.onEnd(err); } };
+  r.onresult = (e: any) => {
+    let fin = "", tmp = "";
+    for (let i = 0; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t; else tmp += t; }
+    text = fin + tmp;
+    h.onText(text, !tmp);
+  };
+  r.onerror = (e: any) => end(e.error === "no-speech" ? "I didn't catch anything. Try again a little closer." : e.error === "not-allowed" ? "Microphone access is blocked. Allow it in your browser settings." : "Speech input stopped (" + e.error + ").");
+  r.onend = () => end();
+  try { r.start(); } catch { return null; }
+  return { stop: () => { try { r.stop(); } catch { /* ended */ } } };
+}
