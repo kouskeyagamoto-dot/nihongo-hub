@@ -48,9 +48,11 @@ async function neural(text: string, slow: boolean): Promise<ArrayBuffer> {
 }
 
 export type SayState = "idle" | "loading" | "speaking";
-let listener: ((s: SayState) => void) | null = null;
-export const onSay = (f: (s: SayState) => void) => { listener = f; };
-const emit = (s: SayState) => listener?.(s);
+const listeners = new Set<(s: SayState) => void>();
+export let sayState: SayState = "idle";
+/** Subscribe to speech state; returns an unsubscribe function. */
+export const onSay = (f: (s: SayState) => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
+const emit = (s: SayState) => { sayState = s; listeners.forEach(f => f(s)); };
 
 export function stopSay() {
   try { current?.stop(); } catch { /* already stopped */ }

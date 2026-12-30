@@ -1,0 +1,14 @@
+name: Rebuild site for beta
+# Pages only deploys from main, so a push to the beta branch asks the main workflow to rebuild (it builds both).
+on:
+  push:
+    branches: [beta-reader]
+permissions:
+  actions: write
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run deploy.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

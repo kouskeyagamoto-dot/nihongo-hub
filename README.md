@@ -15,10 +15,23 @@ A study app for the road from N4 to N2. It covers grammar lessons, spaced-repeti
   - Nine scripted role-play scenes that work offline, scored with stars.
   - Shadowing: play a sentence, repeat it, and see how close you were.
   - With an Anthropic API key, any scene can also run as a free conversation that corrects you.
+- **Read** (test version): a reader for YouTube videos, your own video and audio files, and Japanese text.
+  - Import a YouTube link with its transcript (pasted from YouTube's "Show transcript", or an .srt / .vtt file). Lines follow the video; tap a line to jump there, loop a line, slow it down.
+  - Video and audio files are saved on the device, so they play offline.
+  - Tap any word for its reading and meaning from the offline dictionary, including conjugated forms (食べられなかった → 食べる). Mark it 1–4 while you're learning it, ✓ known, or ignore it. Words are coloured blue (new) and yellow (learning).
+  - Finishing a lesson offers to mark the words you didn't look up as known, so your known-word count stays honest.
+  - Overview per lesson: share of new words, most frequent new words, and grammar points from the course that appear in it. With a Claude key: a translation of every line, a summary, a level, and an AI tutor that chats about the lesson.
+  - "Save for Anki" adds the word with its sentence to your mining list. Vocabulary review stays in Anki.
+  - Known words can be imported from WaniKani (Guru and up), an Anki deck, or a pasted list.
+  - Three short built-in stories (N4–N3) to start with.
 - **Progress**: activity heatmap, accuracy, predicted recall, your WaniKani level, speaking history and mined words.
 - **Mining**: save a new word from any sentence. Words already in your list or in your Anki collection are skipped. Send them through AnkiConnect, or download a file to import.
 
 Lessons for N5, N4, N3 and keigo are built in, so they work offline. N2 points can have a lesson written by Claude if you add a key, and that lesson is cached.
+
+## Dictionary
+
+The reader uses [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project), the property of the [Electronic Dictionary Research and Development Group](https://www.edrdg.org/), used in conformance with the Group's [licence](https://www.edrdg.org/edrdg/licence.html) (CC BY-SA 4.0). The files in `public/dict/` are a compact export of JMdict (via jmdict-simplified 3.6.2): the common-words set is built in, and the full set is an optional download in Settings. They are under the same licence.
 
 ## Voices
 

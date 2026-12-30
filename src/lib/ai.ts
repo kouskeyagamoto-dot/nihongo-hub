@@ -65,3 +65,58 @@ export function checkSpeech(prompt: string, said: string) {
     }
   });
 }
+
+// ---------------- reader ----------------
+export interface ChunkAnalysis { summary: string; level: string; en: string[]; vocab: { w: string; r: string; m: string }[]; grammar: { id: string; line: number }[] }
+/** Translate a lesson's lines and pick out its key words and grammar, in chunks so long transcripts fit. */
+export async function analyzeLines(title: string, lines: string[], points: { id: string; p: string; m: string }[], onChunk?: (done: number, total: number) => void): Promise<ChunkAnalysis> {
+  const size = 60, out: ChunkAnalysis = { summary: "", level: "", en: [], vocab: [], grammar: [] };
+  const list = points.map(g => `${g.id}: ${g.p} (${g.m})`).join("\n");
+  const system = `You help an English-speaking learner of Japanese (around JLPT N4 to N3) study a text or video transcript.
+Grammar points the learner's course covers, as "id: pattern (meaning)":
+${list}`;
+  for (let s = 0; s < lines.length; s += size) {
+    const part = lines.slice(s, s + size);
+    const first = s === 0;
+    const prompt = `Title: ${title}
+Lines ${s + 1}-${s + part.length} of ${lines.length}, numbered:
+${part.map((l, i) => `${s + i + 1}. ${l}`).join("\n")}
+
+Return:
+- "en": a natural English translation of each numbered line, one string per line, in order (exactly ${part.length} strings).
+- "vocab": up to 8 words from these lines that are most worth learning at N4-N3 (skip very basic words), each with reading and a short English meaning.
+- "grammar": grammar points from the list above that clearly appear in these lines, as {"id", "line"} with the line number where it appears. Only ids from the list.
+${first ? `- "summary": two or three English sentences on what the whole piece is about.\n- "level": the JLPT level that best fits it, one of N5, N4, N3, N2, N1.` : `- "summary" and "level": leave empty.`}`;
+    const r = await ask<ChunkAnalysis>(system, [{ role: "user", content: prompt }], {
+      type: "object", additionalProperties: false, required: ["summary", "level", "en", "vocab", "grammar"],
+      properties: {
+        summary: str, level: str, en: { type: "array", items: str },
+        vocab: { type: "array", items: { type: "object", additionalProperties: false, required: ["w", "r", "m"], properties: { w: str, r: str, m: str } } },
+        grammar: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "line"], properties: { id: str, line: { type: "integer" } } } }
+      }
+    }, 8000);
+    if (first) { out.summary = r.summary; out.level = r.level; }
+    for (let i = 0; i < part.length; i++) out.en[s + i] = r.en[i] || "";
+    out.vocab.push(...r.vocab);
+    out.grammar.push(...r.grammar.map(g => ({ id: g.id, line: g.line - 1 })));
+    onChunk?.(Math.min(s + size, lines.length), lines.length);
+  }
+  return out;
+}
+
+export interface TutorTurn { reply: string; en: string }
+/** Chat about the open lesson. Replies in simple Japanese unless the learner asks for an explanation in English. */
+export function tutor(lesson: { title: string; text: string }, learning: string[], history: { who: "me" | "them"; text: string }[]) {
+  const system = `You are a friendly Japanese tutor for an English-speaking learner around JLPT N4 to N3. You are discussing this lesson with them.
+Lesson title: ${lesson.title}
+Lesson text:
+${lesson.text.slice(0, 8000)}
+
+Words the learner is currently learning: ${learning.slice(0, 60).join("、") || "(none yet)"}
+When you can, use those words and the lesson's grammar in your replies.
+Reply in short, natural Japanese at the learner's level, then give an English translation in "en".
+If the learner asks for an explanation (grammar, meaning, nuance), write "reply" in English with Japanese examples, and leave "en" empty.
+For quizzes, ask one question at a time and wait for the answer.`;
+  const messages = history.map(h => ({ role: h.who === "me" ? "user" as const : "assistant" as const, content: h.text }));
+  return ask<TutorTurn>(system, messages, { type: "object", additionalProperties: false, required: ["reply", "en"], properties: { reply: str, en: str } }, 2000);
+}

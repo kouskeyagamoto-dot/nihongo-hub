@@ -7,6 +7,8 @@ import { Review } from "./views/review";
 import { Speak } from "./views/speak";
 import { Progress } from "./views/progress";
 import { Settings } from "./views/settings";
+import { Library } from "./views/library";
+import { Reader } from "./views/reader";
 import { Toaster } from "./ui";
 import { sfx } from "./lib/sound";
 
@@ -14,6 +16,7 @@ const TABS = [
   { id: "today", label: "Today", icon: "☀️" },
   { id: "learn", label: "Learn", icon: "🌱" },
   { id: "review", label: "Review", icon: "🔁" },
+  { id: "read", label: "Read", icon: "📖" },
   { id: "speak", label: "Speak", icon: "🎙️" },
   { id: "progress", label: "Progress", icon: "📈" },
 ] as const;
@@ -32,9 +35,10 @@ export function App() {
   }, []);
   const go = (t: string) => { if (t !== tab) { location.hash = t; window.scrollTo(0, 0); } };
   const due = dueCards().length;
+  const [top, sub] = tab.split("/");
 
   return (
-    <div class="app">
+    <div class={"app" + (top === "read" && sub ? " reading" : "")}>
       <div class="topbar">
         <span class="brand" lang="ja">日本語<b>Hub</b></span>
         {!online && <span class="offline">Offline</span>}
@@ -44,13 +48,15 @@ export function App() {
         {tab === "today" && <Today go={go} />}
         {tab === "learn" && <Learn />}
         {tab === "review" && <Review go={go} />}
+        {top === "read" && !sub && <Library open={id => go("read/" + id)} />}
+        {top === "read" && sub && <Reader key={sub} id={sub} back={() => go("read")} />}
         {tab === "speak" && <Speak />}
         {tab === "progress" && <Progress />}
         {tab === "settings" && <Settings />}
       </main>
       <nav class="tabs">
         {TABS.map(t => (
-          <button class={tab === t.id ? "on" : ""} onClick={() => { sfx.tap(); go(t.id); }}>
+          <button class={top === t.id ? "on" : ""} onClick={() => { sfx.tap(); go(t.id); }}>
             <span class="ti">{t.icon}{t.id === "review" && due > 0 && <i class="badge">{due > 99 ? "99+" : due}</i>}</span>
             <span>{t.label}</span>
           </button>

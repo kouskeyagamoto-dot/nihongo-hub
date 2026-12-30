@@ -65,7 +65,10 @@ export function merge(a: State, b: State): State {
   const log = { ...a.log };
   for (const [k, d] of Object.entries(b.log || {})) {
     const x = log[k];
-    log[k] = x ? { rev: Math.max(x.rev, d.rev), ok: Math.max(x.ok, d.ok), learn: Math.max(x.learn, d.learn), speak: Math.max(x.speak, d.speak), xp: Math.max(x.xp, d.xp), anki: x.anki || d.anki, wk: x.wk || d.wk } : d;
+    if (!x) { log[k] = d; continue; }
+    const m: any = { ...d, ...x };
+    for (const f of Object.keys(m)) { const u = (x as any)[f], v = (d as any)[f]; m[f] = typeof u === "number" || typeof v === "number" ? Math.max(+u || 0, +v || 0) : !!(u || v); }
+    log[k] = m;
   }
   const learned = { ...b.learned, ...a.learned };
   for (const k in b.learned) learned[k] = Math.min(a.learned[k] ?? Infinity, b.learned[k]);
@@ -74,7 +77,8 @@ export function merge(a: State, b: State): State {
   talks.sort((x, y) => y.at - x.at);
   const stars = { ...b.stars }; for (const k in a.stars) stars[k] = Math.max(a.stars[k], b.stars?.[k] || 0);
   return {
-    ...a,
+    ...b, ...a,
+    words: newer(a.words || {}, b.words || {}),
     settings: (b.upd || 0) > (a.upd || 0) ? { ...DEFAULT_SETTINGS, ...b.settings } : a.settings,
     learned, log, talks: talks.slice(0, 300), stars,
     cards: newer<Card>(a.cards, b.cards), mine: newer<Mine>(a.mine, b.mine), notes: newer(a.notes, b.notes || {}),

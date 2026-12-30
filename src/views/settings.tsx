@@ -6,6 +6,8 @@ import { status, onSync, signIn, signOut, syncNow, initSync, syncReady, SETUP_SQ
 import { exportBackup, importBackup } from "../lib/backup";
 import { ankiAlive } from "../lib/anki";
 import { toast } from "../ui";
+import { dictInfo, loadDict, downloadFullDict, removeFullDict } from "../lib/dict";
+import { importWaniKani, importAnki, importList, counts } from "../lib/words";
 
 const set = <K extends keyof St>(k: K, v: St[K]) => commit(s => { s.settings = { ...s.settings, [k]: v }; });
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -98,6 +100,8 @@ export function Settings() {
         </details>
       </section>
 
+      <ReaderSection />
+
       <section>
         <h3>Backup</h3>
         <div class="row wrap">
@@ -136,5 +140,49 @@ function PasteImport() {
       <textarea class="paste" rows={3} placeholder="Paste backup text" value={t} onInput={e => setT((e.target as HTMLTextAreaElement).value)} />
       <button class="btn sm" disabled={!t.trim()} onClick={() => { try { toast(importBackup(t)); sfx.done(); setT(""); } catch (err) { toast((err as Error).message); } }}>Import pasted text</button>
     </div>
+  );
+}
+
+function ReaderSection() {
+  useStore();
+  const [, tick] = useState(0);
+  const [busy, setBusy] = useState(""), [deck, setDeck] = useState(""), [field, setField] = useState(""), [list, setList] = useState("");
+  useEffect(() => { loadDict().then(() => tick(n => n + 1)).catch(() => {}); }, []);
+  const c = counts();
+  const run = async (label: string, f: () => Promise<string>) => {
+    setBusy(label);
+    try { toast(await f()); sfx.done(); } catch (e) { toast((e as Error).message); }
+    setBusy(""); tick(n => n + 1);
+  };
+  return (
+    <section>
+      <h3>Reader</h3>
+      <p class="small">{c.known.toLocaleString()} known words · {c.lingqs.toLocaleString()} LingQs</p>
+      <label>Dictionary</label>
+      <p class="muted small">{dictInfo.entries ? `${dictInfo.full ? "Full" : "Common words"}: ${dictInfo.entries.toLocaleString()} entries, offline.` : "Loading…"}</p>
+      <div class="row wrap">
+        {!dictInfo.full
+          ? <button class="btn sm ghost" disabled={!!busy} onClick={() => run("dict", async () => { await downloadFullDict(undefined, p => setBusy(`Downloading ${Math.round(p * 100)}%`)); return "Full dictionary ready (" + dictInfo.entries.toLocaleString() + " entries)."; })}>{busy.startsWith("Down") || busy === "dict" ? busy === "dict" ? "Preparing…" : busy : "Get the full dictionary (7 MB)"}</button>
+          : <button class="btn sm ghost" onClick={() => run("dict", async () => { await removeFullDict(); await loadDict(); return "Back to the common-words dictionary."; })}>Use the smaller dictionary</button>}
+      </div>
+      <p class="muted small">The full one knows rarer words and names but uses more memory, so lessons open a little slower on older phones.</p>
+
+      <label>Import words you already know</label>
+      <p class="muted small">So the reader doesn't show them as new. Nothing is added to Anki or WaniKani.</p>
+      <div class="row wrap">
+        <button class="btn sm ghost" disabled={!!busy || !SEC.wanikani} onClick={() => run("wk", async () => `Marked ${await importWaniKani(m => setBusy(m))} WaniKani words (Guru and up) as known.`)}>{busy && !["anki", "list", "dict"].includes(busy) && !busy.startsWith("Down") ? busy : "From WaniKani"}</button>
+        {!SEC.wanikani && <span class="muted small">Add your WaniKani token above first.</span>}
+      </div>
+      <details><summary>From an Anki deck (desktop, with AnkiConnect)</summary>
+        <div class="row"><input placeholder="Deck name" value={deck} onInput={e => setDeck((e.target as HTMLInputElement).value)} /><input placeholder="Word field (e.g. Front)" value={field} onInput={e => setField((e.target as HTMLInputElement).value)} /></div>
+        <button class="btn sm ghost" disabled={!!busy || !deck.trim()} onClick={() => run("anki", async () => { const r = await importAnki(deck.trim(), field.trim() || "Front", S.settings.ankiUrl); return `${r.known} mature cards marked known, ${r.learning} younger ones as learning.`; })}>{busy === "anki" ? "Reading Anki…" : "Import from Anki"}</button>
+        <p class="muted small">Cards with an interval of 21 days or more count as known; seen but younger cards become LingQs at level 2.</p>
+      </details>
+      <details><summary>Paste a word list</summary>
+        <textarea class="paste" rows={4} lang="ja" placeholder="One word per line" value={list} onInput={e => setList((e.target as HTMLTextAreaElement).value)} />
+        <button class="btn sm ghost" disabled={!!busy || !list.trim()} onClick={() => run("list", async () => { const n = await importList(list); setList(""); return `Marked ${n} words as known.`; })}>Mark as known</button>
+      </details>
+      <p class="muted small">Dictionary data: <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a> by the Electronic Dictionary Research and Development Group, used under its <a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noopener">licence</a> (CC BY-SA 4.0).</p>
+    </section>
   );
 }

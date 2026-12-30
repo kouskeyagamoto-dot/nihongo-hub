@@ -4,6 +4,8 @@ import { VitePWA } from "vite-plugin-pwa";
 
 // Relative paths by default, so the build runs from any folder or host; the Pages workflow sets BASE_PATH.
 const base = process.env.BASE_PATH || "./";
+// The test build is served from /beta/ next to the main app and gets its own name on the home screen.
+const beta = process.env.BETA === "1";
 
 export default defineConfig({
   base,
@@ -13,8 +15,8 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg", "apple-touch-icon.png"],
       manifest: {
-        name: "日本語 Hub",
-        short_name: "日本語",
+        name: beta ? "日本語 Hub β" : "日本語 Hub",
+        short_name: beta ? "日本語 β" : "日本語",
         description: "Grammar, speaking and review for the road to JLPT N2, with WaniKani and Anki in one place.",
         theme_color: "#14193a",
         background_color: "#0c1024",
@@ -28,8 +30,14 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        // The common-words dictionary is precached so the reader works offline; the full one is downloaded on request into IndexedDB.
+        globPatterns: ["**/*.{js,css,html,svg,png,woff2,tsv}"],
+        globIgnores: ["**/*.gz"],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        // Leave the /beta/ test build to its own service worker.
+        navigateFallbackDenylist: beta ? [] : [/\/beta\//],
         runtimeCaching: [
+          { urlPattern: /^https:\/\/i\.ytimg\.com\//, handler: "CacheFirst", options: { cacheName: "thumbs", expiration: { maxEntries: 200, maxAgeSeconds: 2592000 } } },
           { urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\//, handler: "CacheFirst", options: { cacheName: "fonts", expiration: { maxEntries: 40, maxAgeSeconds: 31536000 } } }
         ]
       }
