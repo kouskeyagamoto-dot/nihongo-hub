@@ -120,3 +120,11 @@ For quizzes, ask one question at a time and wait for the answer.`;
   const messages = history.map(h => ({ role: h.who === "me" ? "user" as const : "assistant" as const, content: h.text }));
   return ask<TutorTurn>(system, messages, { type: "object", additionalProperties: false, required: ["reply", "en"], properties: { reply: str, en: str } }, 2000);
 }
+
+/** English for one line, using its neighbours as context. */
+export async function translateLine(jp: string, before: string[], after: string[]) {
+  const r = await ask<{ en: string }>(`You translate Japanese into natural English for a learner. Translate only the target line; the other lines are context.`,
+    [{ role: "user", content: `Context before:\n${before.join("\n") || "(none)"}\n\nTarget line:\n${jp}\n\nContext after:\n${after.join("\n") || "(none)"}` }],
+    { type: "object", additionalProperties: false, required: ["en"], properties: { en: str } }, 600);
+  return r.en;
+}

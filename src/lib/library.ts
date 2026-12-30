@@ -18,6 +18,7 @@ export interface LessonMeta {
   done?: boolean;
   newPct?: number; words?: number;               // share of new words, total words (filled on first open)
   level?: string; analysis?: Analysis; hasEn?: boolean;
+  pendingAI?: boolean;                           // translate and analyze with Claude once online
 }
 
 let lib: LessonMeta[] | null = null;
@@ -95,4 +96,28 @@ export function startTimer(isPlaying: () => boolean) {
     if (rs + ls >= 60) flush();
   }, 5000);
   return () => { clearInterval(t); flush(); removeEventListener("pointerdown", poke); removeEventListener("scroll", poke, true); removeEventListener("keydown", poke); };
+}
+
+/** Lessons for a backup: every lesson's details and lines (saved video/audio files are too big and stay on the device). */
+export async function lessonsForBackup() {
+  const l = await loadLib();
+  const out: { meta: LessonMeta; lines?: Line[] }[] = [];
+  for (const m of l) out.push(m.kind === "story" ? { meta: m } : { meta: m, lines: await linesOf(m.id) });
+  return out;
+}
+/** Bring back lessons from a backup. Lessons already here keep their own progress; missing ones are added. */
+export async function restoreLessons(items: { meta: LessonMeta; lines?: Line[] }[]): Promise<number> {
+  await loadLib();
+  let n = 0;
+  for (const { meta, lines } of items) {
+    const i = lib!.findIndex(x => x.id === meta.id);
+    if (i >= 0) { if (meta.kind === "story" && !lib![i].opened) lib![i] = { ...lib![i], ...meta }; continue; }
+    if (meta.kind === "story" || !lines) continue;
+    // A saved file isn't in the backup; the lesson comes back as text with its transcript.
+    const m = meta.kind === "media" ? { ...meta, kind: "text" as const, media: undefined, title: meta.title + " (file not in backup)" } : meta;
+    await set("lesson:" + meta.id, lines);
+    lib!.push(m); n++;
+  }
+  save();
+  return n;
 }

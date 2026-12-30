@@ -2,17 +2,36 @@ import { S, replaceState, type State, type Card, uid } from "./store";
 import { merge } from "./sync";
 import { newSrs } from "./srs";
 import { BY_ID } from "../data/grammar";
+import { lessonsForBackup, restoreLessons } from "./library";
 
-export function exportBackup() {
-  const blob = new Blob([JSON.stringify({ app: "nihongo-hub", v: 1, at: Date.now(), state: S }, null, 1)], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "nihongo-hub-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click();
+export const lastBackup = () => +(localStorage.getItem("last-backup") || 0);
+
+/** Everything in one file: progress, settings, words and lessons (not saved video/audio files, not your keys).
+ *  On a phone it opens the share sheet, so you can save it to Files or iCloud Drive. */
+export async function exportBackup(): Promise<string> {
+  const lessons = await lessonsForBackup();
+  const name = "nihongo-hub-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+  const body = JSON.stringify({ app: "nihongo-hub", v: 2, at: Date.now(), state: S, lessons });
+  const file = new File([body], name, { type: "application/json" });
+  const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+  if (nav.canShare?.({ files: [file] }) && matchMedia("(pointer: coarse)").matches) {
+    try { await navigator.share({ files: [file], title: "日本語 Hub backup" }); localStorage.setItem("last-backup", String(Date.now())); return "Backup saved."; }
+    catch (e: any) { if (e?.name === "AbortError") return "Backup cancelled."; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  localStorage.setItem("last-backup", String(Date.now()));
+  return "Backup downloaded.";
 }
 
 /** Accepts this app's backup or the old Claude study hub's export, and merges it in. */
-export function importBackup(text: string): string {
+export async function importBackup(text: string): Promise<string> {
   const j = JSON.parse(text);
-  if (j.app === "nihongo-hub" && j.state) { replaceState(merge(S, j.state as State)); return "Backup merged."; }
+  if (j.app === "nihongo-hub" && j.state) {
+    replaceState(merge(S, j.state as State));
+    const n = Array.isArray(j.lessons) ? await restoreLessons(j.lessons) : 0;
+    return n ? `Backup merged, with ${n} lesson${n > 1 ? "s" : ""}.` : "Backup merged.";
+  }
   if (j.app === "study-hub") { const st = fromOldHub(j); replaceState(merge(S, st)); return `Imported ${Object.keys(st.learned).length} learned points and ${Object.keys(st.cards).length} cards from the old hub.`; }
   throw new Error("That file isn't a backup from either app.");
 }

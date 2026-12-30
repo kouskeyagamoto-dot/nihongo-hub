@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { memo } from "preact/compat";
 import { S, commit, bump, useStore } from "../lib/store";
 import { loadDict, tokenize, type Tok } from "../lib/dict";
-import { linesOf, saveLines, mediaOf, metaOf, update, loadLib, startTimer, removeLesson, type LessonMeta } from "../lib/library";
+import { linesOf, saveLines, mediaOf, metaOf, update, loadLib, startTimer, removeLesson, useLib, type LessonMeta } from "../lib/library";
+import { analyzeLesson } from "../lib/auto";
+import { LineSheet } from "./line";
 import { parseTranscript, fmtTime, type Line } from "../lib/subs";
-import { markKnown, statusOf, isLingq } from "../lib/words";
+import { markKnown, statusOf, isLingq, undoBulk } from "../lib/words";
 import { wordStats, spotGrammar } from "../lib/analyze";
-import { analyzeLines, tutor, hasAI } from "../lib/ai";
-import { POINTS, BY_ID, plain } from "../data/grammar";
+import { tutor, hasAI } from "../lib/ai";
+import { BY_ID, plain } from "../data/grammar";
 import { say, stopSay, onSay, sayState } from "../lib/voice";
 import { sfx } from "../lib/sound";
 import { Sheet, toast, Listen } from "../ui";
@@ -18,8 +20,8 @@ import { YouTube, LocalMedia, type Media } from "./media";
 type Furi = "new" | "all" | "off";
 const jaChars = (s: string) => (s.match(/[\u3040-\u30ff\u3400-\u9fff]/g) || []).length;
 
-const LineRow = memo(function LineRow({ i, line, toks, on, showEn, furi, words: _w, onTap, onPlay }: {
-  i: number; line: Line; toks?: Tok[]; on: boolean; showEn: boolean; furi: Furi; words: unknown; onTap: (t: Tok, i: number) => void; onPlay: (i: number) => void;
+const LineRow = memo(function LineRow({ i, line, toks, on, showEn, furi, words: _w, onTap, onPlay, onMore }: {
+  i: number; line: Line; toks?: Tok[]; on: boolean; showEn: boolean; furi: Furi; words: unknown; onTap: (t: Tok, i: number) => void; onPlay: (i: number) => void; onMore: (i: number) => void;
 }) {
   const [en, setEn] = useState(false);
   return (
@@ -29,7 +31,10 @@ const LineRow = memo(function LineRow({ i, line, toks, on, showEn, furi, words: 
         <p class="ln-jp" lang="ja">{toks ? <Tokens toks={toks} furi={furi} onTap={t => onTap(t, i)} /> : line.jp}</p>
         {line.en && (showEn || en) && <p class="ln-en">{line.en}</p>}
       </div>
-      {line.en && !showEn && <button class="ln-tr" onClick={e => { e.stopPropagation(); setEn(!en); }} aria-label="Translation">訳</button>}
+      <div class="ln-side">
+        {line.en && !showEn && <button class="ln-tr" onClick={e => { e.stopPropagation(); setEn(!en); }} aria-label="Translation">訳</button>}
+        <button class="ln-tr" onClick={e => { e.stopPropagation(); onMore(i); }} aria-label="Break down this line">⋯</button>
+      </div>
     </div>
   );
 });
@@ -48,6 +53,9 @@ export function Reader({ id, back }: { id: string; back: () => void }) {
   const [loop, setLoop] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [auto, setAuto] = useState(false); // reading text lessons aloud, line after line
+  const [more, setMore] = useState(-1);     // line open in the breakdown sheet
+  const [tip, setTip] = useState(!localStorage.getItem("tip-reader"));
+  const libNow = useLib();
   const st = S.settings;
   const furi = st.readFuri as Furi;
 
@@ -83,6 +91,10 @@ export function Reader({ id, back }: { id: string; back: () => void }) {
     })().catch(e => toast("Dictionary didn't load: " + e.message));
     return () => { dead = true; };
   }, [lines]);
+
+  // A translation that finished in the background (queued while offline) shows up without reopening the lesson.
+  const aiAt = libNow.find(l => l.id === id)?.analysis?.at;
+  useEffect(() => { if (aiAt && lines && !lines.some(l => l.en)) linesOf(id).then(ls => { linesRef.current = ls; setLines(ls); setMeta(metaOf(id)); }); }, [aiAt]);
 
   // Reading/listening time, and words read when you leave.
   useEffect(() => startTimer(() => !!media?.playing() || sayState === "speaking"), [media]);
@@ -148,6 +160,23 @@ export function Reader({ id, back }: { id: string; back: () => void }) {
     if (autoRef.current) { setAuto(false); stopSay(); }
     sfx.tap(); setPop({ t, i });
   };
+  /** The next word still blue after the one that's open, across lines. */
+  const nextNew = (t: Tok, i: number): { t: Tok; i: number } | null => {
+    if (!toks) return null;
+    let j = toks[i]?.indexOf(t) ?? -1;
+    for (let li = i; li < toks.length; li++, j = -1) {
+      const row = toks[li];
+      for (let k = j + 1; k < row.length; k++) { const x = row[k]; if (x.word && x.key !== t.key && statusOf(x.key) === 0) return { t: x, i: li }; }
+    }
+    return null;
+  };
+  const goNext = () => {
+    if (!pop) return;
+    const n = nextNew(pop.t, pop.i);
+    if (!n) { toast("No more blue words in this lesson."); setPop(null); return; }
+    sfx.tap(); setPop(n);
+    document.querySelector(`[data-i="${n.i}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
   const onMedia = (m: Media) => {
     setMedia(m); m.rate(speed);
     const mt = metaOf(id);
@@ -173,7 +202,7 @@ export function Reader({ id, back }: { id: string; back: () => void }) {
         <div class="rd-media">
           {meta.kind === "yt" && meta.yt && <YouTube id={meta.yt} start={startOf(Math.max(0, meta.pos || 0))} onReady={onMedia} onError={setMErr} />}
           {meta.kind === "media" && blob && meta.media && <LocalMedia blob={blob} type={meta.media.type} start={startOf(Math.max(0, meta.pos || 0))} onReady={onMedia} />}
-          {mErr && <p class="bad small">{mErr}</p>}
+          {mErr && <p class="bad small">{!navigator.onLine && meta.kind === "yt" ? "You're offline, so the video can't play. The transcript, dictionary and Read aloud still work." : mErr}</p>}
         </div>
       )}
 
@@ -191,10 +220,22 @@ export function Reader({ id, back }: { id: string; back: () => void }) {
         {ws && <span class="rd-new" title="New words in this lesson">{ws.newPct}% new</span>}
       </div>
 
+      {tip && lines.length > 0 && (
+        <div class="tipcard" onClick={e => e.stopPropagation()}>
+          <b>How this works</b>
+          <ul>
+            <li>Tap a <span class="w s0">blue word</span> to look it up. Pick 1–4 while you're learning it, ✓ when you know it.</li>
+            <li>Tap {timed ? "a timestamp" : "▶"} to hear a line. ⋯ breaks a line down word by word, with grammar and shadowing.</li>
+            <li>When you finish, blue words you skipped can become known in one tap (and you can undo it).</li>
+          </ul>
+          <button class="btn sm" onClick={() => { localStorage.setItem("tip-reader", "1"); setTip(false); }}>Got it</button>
+        </div>
+      )}
+
       {!lines.length && <AddTranscript id={id} onDone={ls => { linesRef.current = ls; setLines(ls); }} />}
 
       <div class="rd-lines" style={{ fontSize: st.readSize + "rem" }}>
-        {lines.map((l, i) => <LineRow i={i} line={l} toks={toks?.[i]} on={i === active} showEn={st.readEn} furi={furi} words={S.words} onTap={onTap} onPlay={play} />)}
+        {lines.map((l, i) => <LineRow i={i} line={l} toks={toks?.[i]} on={i === active} showEn={st.readEn} furi={furi} words={S.words} onTap={onTap} onPlay={play} onMore={i => { sfx.tap(); setMore(i); }} />)}
       </div>
 
       {lines.length > 0 && (
@@ -204,7 +245,9 @@ export function Reader({ id, back }: { id: string; back: () => void }) {
         </div>
       )}
 
-      {pop && <WordCard tok={pop.t} sentence={lines[pop.i]?.jp || ""} onClose={() => setPop(null)} />}
+      {more >= 0 && toks?.[more] && <LineSheet line={lines[more]} toks={toks[more]} all={lines} index={more} onClose={() => setMore(-1)} onTap={t => setPop({ t, i: more })}
+        onEn={async en => { const ls = lines.map((l, k) => (k === more ? { ...l, en } : l)); linesRef.current = ls; setLines(ls); await saveLines(id, ls); }} />}
+      {pop && <WordCard tok={pop.t} sentence={lines[pop.i]?.jp || ""} onClose={() => setPop(null)} onNext={nextNew(pop.t, pop.i) ? goNext : undefined} />}
       {panel === "view" && <ViewSheet onClose={() => setPanel("")} />}
       {panel === "finish" && toks && <FinishSheet id={id} toks={toks} onClose={() => setPanel("")} back={back} />}
       {panel === "info" && <InfoSheet meta={meta} lines={lines} toks={toks} onClose={() => setPanel("")} jump={i => { setPanel(""); setActive(i); setTimeout(() => document.querySelector(`[data-i="${i}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 80); }}
@@ -246,7 +289,8 @@ function FinishSheet({ id, toks, onClose, back }: { id: string; toks: Tok[][]; o
     update(id, { done: true });
     if (first) bump({ xp: 10 });
     sfx.done();
-    toast(mark && n ? `Lesson done. ${n} words moved to known.` : "Lesson done.");
+    if (mark && n) toast(`Lesson done. ${n} words moved to known.`, { label: "Undo", fn: () => toast(`Put ${undoBulk()} words back.`) });
+    else toast("Lesson done.");
     onClose(); back();
   };
   return (
@@ -297,13 +341,11 @@ function InfoSheet({ meta, lines, toks, onClose, jump, onLines, onTap, back, ref
     return [...m.values()].sort((a, b) => a.line - b.line);
   }, [spotted, ai]);
   const run = async () => {
+    if (!navigator.onLine) { update(meta.id, { pendingAI: true }); refresh(); toast("You're offline. It'll translate by itself once you're back online."); return; }
     setBusy("Starting…");
     try {
-      const r = await analyzeLines(meta.title, lines.map(l => l.jp), POINTS.map(g => ({ id: g.id, p: plain(g.p), m: g.m })), (d, n) => setBusy(`Translated ${d} of ${n} lines…`));
-      const ls = lines.map((l, i) => ({ ...l, en: r.en[i] || l.en }));
-      await saveLines(meta.id, ls); onLines(ls);
-      update(meta.id, { analysis: { summary: r.summary, level: r.level, grammar: r.grammar, vocab: r.vocab, at: Date.now() }, level: r.level || meta.level, hasEn: true });
-      refresh(); sfx.done(); toast("Analysis ready.");
+      const ls = await analyzeLesson(meta.id, (d, n) => setBusy(`Translated ${d} of ${n} lines…`));
+      onLines(ls); refresh(); sfx.done(); toast("Analysis ready.");
     } catch (e: any) { toast(e.message || String(e)); }
     setBusy("");
   };
@@ -320,7 +362,7 @@ function InfoSheet({ meta, lines, toks, onClose, jump, onLines, onTap, back, ref
       </div>}
 
       {hasAI() ? (
-        <button class="btn ghost" disabled={!!busy} onClick={run}>{busy || (ai ? "Analyze again with Claude" : meta.hasEn ? "Summary and key grammar (Claude)" : "Translate every line and analyze (Claude)")}</button>
+        <button class="btn ghost" disabled={!!busy || !!meta.pendingAI} onClick={run}>{busy || (meta.pendingAI ? "Waiting for internet to translate…" : ai ? "Analyze again with Claude" : meta.hasEn ? "Summary and key grammar (Claude)" : "Translate every line and analyze (Claude)")}</button>
       ) : <p class="tip">Add your Claude key in Settings to translate every line, get a summary and a difficulty level. The word stats and grammar below work offline.</p>}
 
       {ws && ws.freq.length > 0 && <>

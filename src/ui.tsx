@@ -72,12 +72,19 @@ export function Ring({ v, max, size = 64, label }: { v: number; max: number; siz
   );
 }
 
-let toastSet: ((s: string) => void) | null = null;
-export const toast = (s: string) => toastSet?.(s);
+type ToastAct = { label: string; fn: () => void };
+let toastSet: ((s: string, a?: ToastAct) => void) | null = null;
+/** Short message above the tab bar; with an action (e.g. Undo) it stays a little longer. */
+export const toast = (s: string, a?: ToastAct) => toastSet?.(s, a);
 export function Toaster() {
-  const [msg, set] = useState("");
-  useEffect(() => { let t: number; toastSet = s => { set(s); clearTimeout(t); t = window.setTimeout(() => set(""), 2600); }; }, []);
-  return msg ? <div class="toast" role="status">{msg}</div> : null;
+  const [msg, set] = useState<{ s: string; a?: ToastAct } | null>(null);
+  useEffect(() => { let t: number; toastSet = (s, a) => { set({ s, a }); clearTimeout(t); t = window.setTimeout(() => set(null), a ? 6000 : 2600); }; }, []);
+  return msg ? (
+    <div class="toast" role="status">
+      {msg.s}
+      {msg.a && <button class="toast-act" onClick={() => { const a = msg.a!; set(null); a.fn(); }}>{msg.a.label}</button>}
+    </div>
+  ) : null;
 }
 
 /** Save a new word for Anki, only if it isn't already in the list or the Anki collection. */

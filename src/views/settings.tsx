@@ -3,7 +3,10 @@ import { S, SEC, useStore, commit, setSecrets, type Settings as St } from "../li
 import { jaVoices, say, basicOnly } from "../lib/voice";
 import { sfx } from "../lib/sound";
 import { status, onSync, signIn, signOut, syncNow, initSync, syncReady, SETUP_SQL } from "../lib/sync";
-import { exportBackup, importBackup } from "../lib/backup";
+import { exportBackup, importBackup, lastBackup } from "../lib/backup";
+import { pickVoice } from "../lib/voice";
+import { loadLib, storageUse, type LessonMeta } from "../lib/library";
+import { installed, IOS } from "./library";
 import { ankiAlive } from "../lib/anki";
 import { toast } from "../ui";
 import { dictInfo, loadDict, downloadFullDict, removeFullDict } from "../lib/dict";
@@ -24,6 +27,7 @@ export function Settings() {
   return (
     <div class="page settings">
       <h1>Settings</h1>
+      <OfflinePanel />
 
       <section>
         <h3>Voice</h3>
@@ -105,10 +109,10 @@ export function Settings() {
       <section>
         <h3>Backup</h3>
         <div class="row wrap">
-          <button class="btn sm" onClick={exportBackup}>Export backup</button>
+          <button class="btn sm" onClick={async () => toast(await exportBackup())}>Back up now</button>
           <label class="btn sm ghost filebtn">Import backup<input type="file" accept="application/json,.json" onChange={async e => {
             const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
-            try { toast(importBackup(await f.text())); sfx.done(); } catch (err) { toast((err as Error).message); }
+            try { toast(await importBackup(await f.text())); sfx.done(); } catch (err) { toast((err as Error).message); }
           }} /></label>
         </div>
         <p class="muted small">Import also takes the backup from the old Claude study hub. If the file won't download there, copy its text and paste it here:</p>
@@ -138,7 +142,7 @@ function PasteImport() {
   return (
     <div>
       <textarea class="paste" rows={3} placeholder="Paste backup text" value={t} onInput={e => setT((e.target as HTMLTextAreaElement).value)} />
-      <button class="btn sm" disabled={!t.trim()} onClick={() => { try { toast(importBackup(t)); sfx.done(); setT(""); } catch (err) { toast((err as Error).message); } }}>Import pasted text</button>
+      <button class="btn sm" disabled={!t.trim()} onClick={async () => { try { toast(await importBackup(t)); sfx.done(); setT(""); } catch (err) { toast((err as Error).message); } }}>Import pasted text</button>
     </div>
   );
 }
@@ -182,7 +186,44 @@ function ReaderSection() {
         <textarea class="paste" rows={4} lang="ja" placeholder="One word per line" value={list} onInput={e => setList((e.target as HTMLTextAreaElement).value)} />
         <button class="btn sm ghost" disabled={!!busy || !list.trim()} onClick={() => run("list", async () => { const n = await importList(list); setList(""); return `Marked ${n} words as known.`; })}>Mark as known</button>
       </details>
+      {SEC.wanikani && <label class="switch"><input type="checkbox" checked={S.settings.wkAuto} onChange={e => set("wkAuto", (e.target as HTMLInputElement).checked)} /> After the first import, add new WaniKani Guru words each day</label>}
+      {SEC.anthropic && <label class="switch"><input type="checkbox" checked={S.settings.autoAI} onChange={e => set("autoAI", (e.target as HTMLInputElement).checked)} /> Translate new imports with Claude by default (uses your key; waits for internet)</label>}
       <p class="muted small">Dictionary data: <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a> by the Electronic Dictionary Research and Development Group, used under its <a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noopener">licence</a> (CC BY-SA 4.0).</p>
+    </section>
+  );
+}
+
+/** What works without internet on this device right now, and the one tap that fixes each gap. */
+function OfflinePanel() {
+  useStore();
+  const [, tick] = useState(0);
+  const [info, setInfo] = useState<{ persisted?: boolean; use: string; lessons: LessonMeta[]; sw: boolean }>({ use: "", lessons: [], sw: false });
+  const refresh = async () => setInfo({
+    persisted: await navigator.storage?.persisted?.(),
+    use: await storageUse(),
+    lessons: await loadLib(),
+    sw: !!navigator.serviceWorker?.controller,
+  });
+  useEffect(() => { refresh(); loadDict().then(() => tick(n => n + 1)).catch(() => {}); }, []);
+  const v = pickVoice();
+  const files = info.lessons.filter(l => l.kind === "media");
+  const lb = lastBackup();
+  const days = lb ? Math.floor((Date.now() - lb) / 864e5) : -1;
+  const Row = ({ ok, title, sub, act }: { ok: boolean | undefined; title: string; sub: string; act?: any }) => (
+    <div class="orow"><span class={"ok-dot" + (ok ? " ok" : ok === false ? " no" : "")}>{ok ? "✓" : ok === false ? "!" : "·"}</span><div><b>{title}</b><small>{sub}</small>{act}</div></div>
+  );
+  return (
+    <section>
+      <h3>Offline & storage</h3>
+      <Row ok={installed()} title="On your Home Screen" sub={installed() ? "Opens full screen like an app." : IOS ? "Safari → Share → Add to Home Screen. Home Screen apps keep their data more reliably on iPhone." : "Browser menu → Install app."} />
+      <Row ok={info.sw} title="App saved for offline" sub={info.sw ? "Opens and runs without internet." : "Open the app once more while online to finish saving it."} />
+      <Row ok={info.persisted} title="Data protected from clean-up" sub={info.persisted ? "The system won't clear it to free space." : "Not granted yet. It's asked for each time you open the app; being on the Home Screen helps."}
+        act={!info.persisted && navigator.storage?.persist ? <button class="btn sm ghost" onClick={async () => { await navigator.storage.persist(); refresh(); }}>Ask now</button> : null} />
+      <Row ok={dictInfo.entries > 0} title={"Dictionary: " + (dictInfo.full ? "full" : "common words")} sub={dictInfo.entries ? `${dictInfo.entries.toLocaleString()} entries on this device.` : "Loading…"} />
+      <Row ok={!!v && !basicOnly()} title={"Japanese voice: " + (v ? v.name : "none")} sub={!v ? "No Japanese voice found. Read aloud won't work." : basicOnly() ? (IOS ? "Works offline. For a nicer one: iPhone Settings → Accessibility → Spoken Content → Voices → Japanese → Kyoko or Otoya (Enhanced)." : "Works offline. Your system may offer better Japanese voices to download.") : "High-quality voice, works offline."} />
+      <Row ok={true} title={`${info.lessons.length} lessons, ${files.length} saved video/audio file${files.length === 1 ? "" : "s"}`} sub={(info.use || "") + ". Transcripts, words and stats work offline; YouTube video and Claude need internet."} />
+      <Row ok={days >= 0 && days < 14} title={"Backup: " + (days < 0 ? "never" : days === 0 ? "today" : days + " days ago")} sub="Your progress lives on this device. A backup file (in Files or iCloud Drive) brings it back on a new phone."
+        act={<button class="btn sm ghost" onClick={async () => { toast(await exportBackup()); tick(n => n + 1); }}>Back up now</button>} />
     </section>
   );
 }

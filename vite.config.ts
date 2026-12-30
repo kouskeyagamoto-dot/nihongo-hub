@@ -12,7 +12,7 @@ export default defineConfig({
   plugins: [
     preact(),
     VitePWA({
-      registerType: "autoUpdate",
+      registerType: "prompt",
       includeAssets: ["icon.svg", "apple-touch-icon.png"],
       manifest: {
         name: beta ? "日本語 Hub β" : "日本語 Hub",
@@ -23,6 +23,8 @@ export default defineConfig({
         display: "standalone",
         start_url: base,
         scope: base,
+        // Android: lets you share a YouTube link or text straight into the app.
+        share_target: { action: base, method: "GET", params: { title: "title", text: "text", url: "url" } },
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png" },

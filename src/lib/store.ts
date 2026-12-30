@@ -30,6 +30,7 @@ export interface Settings {
   furigana: boolean; ankiDeck: string; ankiUrl: string;
   sbUrl: string; sbKey: string;
   readFuri: "new" | "all" | "off"; readEn: boolean; readSize: number; readFollow: boolean; readPause: boolean;
+  wkAuto: boolean; autoAI: boolean;
 }
 export interface State {
   v: 1;
@@ -52,7 +53,8 @@ export const DEFAULT_SETTINGS: Settings = {
   voice: "", rate: 0.95, neural: false, furigana: true,
   ankiDeck: "日本語 Hub::Mined", ankiUrl: "http://127.0.0.1:8765",
   sbUrl: "", sbKey: "",
-  readFuri: "new", readEn: false, readSize: 1.15, readFollow: true, readPause: true
+  readFuri: "new", readEn: false, readSize: 1.15, readFollow: true, readPause: true,
+  wkAuto: true, autoAI: false
 };
 const blank = (): State => ({ v: 1, settings: { ...DEFAULT_SETTINGS }, learned: {}, cards: {}, log: {}, talks: [], mine: {}, notes: {}, stars: {}, words: {}, upd: 0 });
 

@@ -24,8 +24,21 @@ A study app for the road from N4 to N2. It covers grammar lessons, spaced-repeti
   - "Save for Anki" adds the word with its sentence to your mining list. Vocabulary review stays in Anki.
   - Known words can be imported from WaniKani (Guru and up), an Anki deck, or a pasted list.
   - Three short built-in stories (N4–N3) to start with.
+  - **Paste** in Import reads the clipboard and works out what it is: a YouTube link, subtitles, or Japanese text. On Android you can also share a link or text straight into the installed app.
+  - **⋯ on a line** breaks it down word by word (reading, meaning, conjugation), lists the grammar in it, and lets you shadow it with a score. One-line translation with a Claude key.
+  - **Next blue word ›** in the word card steps through the words you haven't marked yet.
+  - **Your words** (tap the known or LingQ counts) lets you search every tracked word, change its status, or send it back to new. Marking words known in bulk can be undone.
+  - Translations you ask for while offline are queued and run by themselves when you're back online. New WaniKani Guru words are added once a day after the first import.
 - **Progress**: activity heatmap, accuracy, predicted recall, your WaniKani level, speaking history and mined words.
 - **Mining**: save a new word from any sentence. Words already in your list or in your Anki collection are skipped. Send them through AnkiConnect, or download a file to import.
+
+### Using it on its own, offline
+
+Add it to your Home Screen (iPhone: Safari → Share → Add to Home Screen). It then opens full screen, works without internet, and the system is far less likely to clear its data. Settings → **Offline & storage** shows what's ready on this device: install state, offline files, data protection, dictionary, Japanese voice, saved media, and when you last backed up.
+
+Everything is stored on the device. **Back up now** saves one file with your progress, words and lessons (not video/audio files or keys) through the share sheet, so you can keep it in Files or iCloud Drive; importing it on another device brings it all back. Today reminds you every two weeks if you don't use sync.
+
+What needs internet: YouTube playback, Claude features, the WaniKani/Anki imports and sync. Everything else (reading, the dictionary, word tracking, reviews, lessons, role-plays, read-aloud with the device voice, saved video/audio) works offline.
 
 Lessons for N5, N4, N3 and keigo are built in, so they work offline. N2 points can have a lesson written by Claude if you add a key, and that lesson is cached.
 

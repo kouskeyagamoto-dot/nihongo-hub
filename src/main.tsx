@@ -5,7 +5,16 @@ import { boot, onSave } from "./lib/store";
 import { unlock } from "./lib/sound";
 import { unlockVoice } from "./lib/voice";
 import { initSync, scheduleSync } from "./lib/sync";
+import { startAuto } from "./lib/auto";
+import { toast } from "./ui";
 import "./styles.css";
+
+// Android's share sheet opens the app with ?url=&text=&title= (see share_target in the manifest); turn that into the import screen.
+const q = new URLSearchParams(location.search);
+if (q.has("url") || q.has("text")) {
+  const u = q.get("url") || "", t = q.get("text") || "", ti = q.get("title") || "";
+  history.replaceState(null, "", location.pathname + "#read/import?" + new URLSearchParams({ u, t, title: ti }).toString());
+}
 
 (async () => {
   await boot();
@@ -15,6 +24,14 @@ import "./styles.css";
   addEventListener("online", () => scheduleSync());
   const first = () => { unlock(); unlockVoice(); removeEventListener("pointerdown", first); };
   addEventListener("pointerdown", first);
-  if (navigator.storage?.persist) navigator.storage.persist();
-  registerSW({ immediate: true });
+  // Ask every launch: Safari decides case by case, and says yes more readily to apps on the Home Screen.
+  navigator.storage?.persisted?.().then(p => { if (!p) navigator.storage.persist?.(); });
+  // Updates download quietly and switch in while the app is in the background, never in the middle of a lesson.
+  let ready = false;
+  const update = registerSW({
+    immediate: true,
+    onNeedRefresh() { ready = true; toast("A new version is ready.", { label: "Restart", fn: () => update(true) }); },
+  });
+  document.addEventListener("visibilitychange", () => { if (ready && document.visibilityState === "hidden") update(true); });
+  startAuto();
 })();

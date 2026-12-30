@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { useStore } from "./lib/store";
 import { dueCards } from "./lib/study";
 import { Today } from "./views/today";
@@ -35,10 +35,14 @@ export function App() {
   }, []);
   const go = (t: string) => { if (t !== tab) { location.hash = t; window.scrollTo(0, 0); } };
   const due = dueCards().length;
-  const [top, sub] = tab.split("/");
+  const [top, ...rest] = tab.split("/");
+  const sub = rest.join("/");
+  const importing = top === "read" && sub.startsWith("import");
+  // #read/import?u=<link>&t=<text>&title= opens the import sheet filled in (used by Android's share sheet and bookmarks).
+  const prefill = useMemo(() => (importing ? Object.fromEntries(new URLSearchParams(sub.split("?")[1] || "")) : undefined), [sub]);
 
   return (
-    <div class={"app" + (top === "read" && sub ? " reading" : "")}>
+    <div class={"app" + (top === "read" && sub && !importing ? " reading" : "")}>
       <div class="topbar">
         <span class="brand" lang="ja">日本語<b>Hub</b></span>
         {!online && <span class="offline">Offline</span>}
@@ -48,8 +52,8 @@ export function App() {
         {tab === "today" && <Today go={go} />}
         {tab === "learn" && <Learn />}
         {tab === "review" && <Review go={go} />}
-        {top === "read" && !sub && <Library open={id => go("read/" + id)} />}
-        {top === "read" && sub && <Reader key={sub} id={sub} back={() => go("read")} />}
+        {top === "read" && (!sub || importing) && <Library open={id => go("read/" + id)} prefill={prefill} />}
+        {top === "read" && sub && !importing && <Reader key={sub} id={sub} back={() => go("read")} />}
         {tab === "speak" && <Speak />}
         {tab === "progress" && <Progress />}
         {tab === "settings" && <Settings />}

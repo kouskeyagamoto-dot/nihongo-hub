@@ -23,7 +23,7 @@ export function Tokens({ toks, onTap, furi }: { toks: Tok[]; onTap: (t: Tok) => 
 const LABEL: Record<number, string> = { 1: "New", 2: "Recognized", 3: "Familiar", 4: "Learned" };
 
 /** LingQ-style word card: meaning, reading, status 1-4 / known / ignore, save for Anki. */
-export function WordCard({ tok, sentence, onClose }: { tok: Tok; sentence: string; onClose: () => void }) {
+export function WordCard({ tok, sentence, onClose, onNext }: { tok: Tok; sentence: string; onClose: () => void; onNext?: () => void }) {
   const [busy, setBusy] = useState(false);
   const h = tok.hit, e = h?.e;
   const base = h?.base || tok.s;
@@ -67,6 +67,7 @@ export function WordCard({ tok, sentence, onClose }: { tok: Tok; sentence: strin
       <div class="row wrap">
         <button class="btn sm" disabled={busy || saved} onClick={save}>{saved ? "Saved for Anki ✓" : "Save for Anki"}</button>
         <a class="btn sm ghost" href={"https://jisho.org/search/" + encodeURIComponent(base)} target="_blank" rel="noopener">Jisho ↗</a>
+        {onNext && <button class="btn sm ghost wc-next" onClick={onNext}>Next blue word ›</button>}
       </div>
     </div>
   );

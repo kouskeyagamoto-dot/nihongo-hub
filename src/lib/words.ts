@@ -1,4 +1,4 @@
-import { S, commit, bump, SEC, uid } from "./store";
+import { S, commit, bump, SEC, uid, type WordSt } from "./store";
 import { ankiAlive, ankiHas } from "./anki";
 import { loadDict, lookupAt, keyOf } from "./dict";
 
@@ -26,21 +26,35 @@ export function setStatus(key: string, s: number, extra: { m?: string; r?: strin
   if (before !== KNOWN && s === KNOWN) bump({ known: 1 });
 }
 /** Mark many words known at once (finishing a lesson, or importing from WaniKani/Anki). */
+let lastBulk: { prev: [string, WordSt | undefined][]; known: number } | null = null;
 export function markKnown(keys: string[], opts: { onlyNew?: boolean; status?: number } = {}): number {
   const now = Date.now(); const s = opts.status ?? KNOWN;
-  let n = 0;
+  const prev: [string, WordSt | undefined][] = [];
   commit(st => {
     const w = { ...st.words };
     for (const k of new Set(keys)) {
       if (!k) continue;
       const cur = w[k]?.s ?? (BASIC.has(k) ? KNOWN : 0);
       if (opts.onlyNew ? cur !== 0 : cur === s || cur === KNOWN || cur === IGNORED) continue;
-      w[k] = { ...w[k], s, upd: now, at: w[k]?.at || now }; n++;
+      prev.push([k, w[k]]);
+      w[k] = { ...w[k], s, upd: now, at: w[k]?.at || now };
     }
     st.words = w;
   });
+  const n = prev.length;
   if (n && s === KNOWN) bump({ known: n, xp: Math.round(n / 5) });
+  lastBulk = n ? { prev, known: s === KNOWN ? n : 0 } : null;
   return n;
+}
+/** Undo the last bulk change (finishing a lesson, an import). Words go back to exactly what they were. */
+export function undoBulk(): number {
+  const b = lastBulk; if (!b) return 0;
+  const now = Date.now();
+  // Restored entries get a fresh timestamp so sync keeps the undo; words that had no entry go back to "new".
+  commit(st => { const w = { ...st.words }; for (const [k, v] of b.prev) w[k] = v ? { ...v, upd: now } : { s: BASIC.has(k) ? KNOWN : 0, upd: now }; st.words = w; });
+  if (b.known) bump({ known: -b.known, xp: -Math.round(b.known / 5) });
+  lastBulk = null;
+  return b.prev.length;
 }
 export function counts() {
   let known = 0, lingqs = 0;
@@ -58,12 +72,13 @@ async function keyFor(word: string): Promise<string> {
 const stripField = (s: string) => s.replace(/<[^>]+>/g, "").replace(/\[[^\]]*\]/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, "").trim();
 
 /** Words you've passed on WaniKani (Guru and up) count as known. */
-export async function importWaniKani(onProgress?: (msg: string) => void): Promise<number> {
+export async function importWaniKani(onProgress?: (msg: string) => void, since?: string): Promise<number> {
   if (!SEC.wanikani) throw new Error("Add your WaniKani token in Settings first.");
   const h = { Authorization: "Bearer " + SEC.wanikani, "Wanikani-Revision": "20170710" };
   const get = async (url: string) => { const r = await fetch(url, { headers: h }); if (!r.ok) throw new Error("WaniKani error " + r.status); return r.json(); };
   const ids: number[] = [];
-  let url: string | null = "https://api.wanikani.com/v2/assignments?subject_types=vocabulary,kana_vocabulary&srs_stages=5,6,7,8,9";
+  const started = Date.now();
+  let url: string | null = "https://api.wanikani.com/v2/assignments?subject_types=vocabulary,kana_vocabulary&srs_stages=5,6,7,8,9" + (since ? "&updated_after=" + since : "");
   while (url) { const j: any = await get(url); for (const a of j.data) ids.push(a.data.subject_id); url = j.pages.next_url; onProgress?.(`Found ${ids.length} words…`); }
   const words: string[] = [];
   for (let i = 0; i < ids.length; i += 500) {
@@ -72,7 +87,9 @@ export async function importWaniKani(onProgress?: (msg: string) => void): Promis
     onProgress?.(`Reading words ${Math.min(i + 500, ids.length)}/${ids.length}…`);
   }
   const keys = await Promise.all(words.map(keyFor));
-  return markKnown(keys);
+  const n = markKnown(keys);
+  localStorage.setItem("wk-known-at", String(started)); // later syncs only ask for what changed since
+  return n;
 }
 
 /** Words from an Anki deck: mature cards (21+ days) become known, younger seen cards become learning (2). */
