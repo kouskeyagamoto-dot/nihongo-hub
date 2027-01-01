@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
+    "@fontsource/shippori-mincho-b1": "^6.0.1",
+    "@fontsource/zen-kaku-gothic-new": "^6.0.1",
     "@supabase/supabase-js": "^2.120.0",
     "idb-keyval": "^6.3.0",
     "preact": "^11.3.0",

@@ -9,10 +9,30 @@ export function exportBackup() {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
+/** Backups are treated as untrusted files: size-limited, parsed without prototype keys, and shape-checked before merging. */
+const MAX_BACKUP = 80 * 1024 * 1024;
+const OBJ = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+function checkState(st: unknown): st is State {
+  if (!OBJ(st)) return false;
+  for (const k of ["learned", "cards", "log", "mine", "notes", "stars"]) if ((st as any)[k] != null && !OBJ((st as any)[k])) return false;
+  if ((st as any).talks != null && !Array.isArray((st as any).talks)) return false;
+  if ((st as any).settings != null && !OBJ((st as any).settings)) return false;
+  return true;
+}
+function parseSafe(text: string): any {
+  if (text.length > MAX_BACKUP) throw new Error("That file is too big to be a backup.");
+  return JSON.parse(text, (k, v) => (k === "__proto__" || k === "constructor" || k === "prototype" ? undefined : v));
+}
+
 /** Accepts this app's backup or the old Claude study hub's export, and merges it in. */
 export function importBackup(text: string): string {
-  const j = JSON.parse(text);
-  if (j.app === "nihongo-hub" && j.state) { replaceState(merge(S, j.state as State)); return "Backup merged."; }
+  let j: any;
+  try { j = parseSafe(text); } catch (e: any) { throw new Error(/too big/.test(e.message) ? e.message : "That file isn't valid backup data."); }
+  if (!OBJ(j)) throw new Error("That file isn't a backup from either app.");
+  if (j.app === "nihongo-hub" && j.state) {
+    if (!checkState(j.state)) throw new Error("That backup looks damaged, so nothing was changed.");
+    replaceState(merge(S, j.state as State)); return "Backup merged.";
+  }
   if (j.app === "study-hub") { const st = fromOldHub(j); replaceState(merge(S, st)); return `Imported ${Object.keys(st.learned).length} learned points and ${Object.keys(st.cards).length} cards from the old hub.`; }
   throw new Error("That file isn't a backup from either app.");
 }
