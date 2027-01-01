@@ -4,7 +4,9 @@ import { jaVoices, say, basicOnly } from "../lib/voice";
 import { sfx } from "../lib/sound";
 import { status, onSync, signIn, signOut, syncNow, initSync, syncReady, SETUP_SQL } from "../lib/sync";
 import { exportBackup, importBackup, lastBackup } from "../lib/backup";
-import { pickVoice } from "../lib/voice";
+import { pickVoice, voiceName } from "../lib/voice";
+import { isNative, call, info as nativeInfo } from "../lib/native";
+import { clear as clearIdb } from "idb-keyval";
 import { loadLib, storageUse, type LessonMeta } from "../lib/library";
 import { installed, IOS } from "./library";
 import { ankiAlive } from "../lib/anki";
@@ -31,15 +33,16 @@ export function Settings() {
 
       <section>
         <h3>Voice</h3>
-        <label>Japanese voice
+        {isNative ? <p class="muted small">Uses Android's text-to-speech{voiceName() ? ": " + voiceName() : ""}. It works offline once the Japanese voice is installed.</p> : <label>Japanese voice
           <select value={st.voice} onChange={e => set("voice", (e.target as HTMLSelectElement).value)}>
             <option value="">Best available</option>
             {voices.map(v => <option value={v.name}>{v.name}</option>)}
           </select>
-        </label>
+        </label>}
         <label>Speed <input type="range" min="0.6" max="1.2" step="0.05" value={st.rate} onInput={e => set("rate", +(e.target as HTMLInputElement).value)} /> <small>{st.rate.toFixed(2)}×</small></label>
         <button class="btn sm" onClick={() => say("こんにちは。日本語の勉強、がんばりましょう！")}>🔊 Test voice</button>
-        {basicOnly() && <p class="tip">{isIOS ? "For a much more natural voice on iPhone: Settings → Accessibility → Spoken Content → Voices → Japanese, then download Kyoko or Otoya (Enhanced or Premium). Then pick it above." : "Your device only has a basic Japanese voice. Install a Japanese voice in your system's speech settings, or turn on the neural voice below."}</p>}
+        {isNative && <p class="tip">For the best offline voice and offline speaking practice: Android Settings → search “Text-to-speech” → Preferred engine: Google → ⚙ → Install voice data → Japanese. Then search “Offline speech recognition” (Google) and add Japanese.</p>}
+        {!isNative && basicOnly() && <p class="tip">{isIOS ? "For a much more natural voice on iPhone: Settings → Accessibility → Spoken Content → Voices → Japanese, then download Kyoko or Otoya (Enhanced or Premium). Then pick it above." : "Your device only has a basic Japanese voice. Install a Japanese voice in your system's speech settings, or turn on the neural voice below."}</p>}
         <label class="switch"><input type="checkbox" checked={st.neural} onChange={e => set("neural", (e.target as HTMLInputElement).checked)} /> Neural voice (Google Cloud, needs a key; falls back to the device voice offline)</label>
         {st.neural && <Secret label="Google Cloud Text-to-Speech API key" k="gtts" />}
         <p class="muted small">Neural clips are cached on this device after the first play, so repeats work offline.</p>
@@ -84,12 +87,14 @@ export function Settings() {
       <section>
         <h3>Claude (optional)</h3>
         <Secret label="Anthropic API key" k="anthropic" />
-        <p class="muted small">Only used for free conversation, speaking feedback and writing N2 lessons. Everything else runs offline. The key stays on this device and isn't synced.</p>
+        <p class="muted small">Only used for translations, free conversation, speaking feedback and writing N2 lessons. Everything else runs offline. The key stays on this device: it isn't synced, backed up or sent anywhere except Anthropic.</p>
+        <p class="tip">Safest setup: in the Claude Console, make a separate workspace for this app with a monthly spend limit, and use a key from it. If the key ever leaks, the damage is capped, and you can revoke it there.</p>
       </section>
 
       <section>
         <h3>Sync across devices</h3>
         <p class="muted small">Free with your own Supabase project. Keys and tokens are never uploaded.</p>
+        {isNative && <p class="tip">Sign-in links open in your browser, not in this app, so sync sign-in isn't available here yet. Use Back up now to move your data.</p>}
         <label>Project URL <input placeholder="https://xyz.supabase.co" value={st.sbUrl} onChange={e => set("sbUrl", (e.target as HTMLInputElement).value.trim())} /></label>
         <label>Anon (public) key <input value={st.sbKey} onChange={e => set("sbKey", (e.target as HTMLInputElement).value.trim())} /></label>
         {syncReady() && !status.signedIn && <div class="row"><input type="email" placeholder="Your email" value={email} onInput={e => setEmail((e.target as HTMLInputElement).value)} /><button class="btn sm" onClick={async () => { try { await signIn(email); toast("Check your email for the sign-in link."); } catch (e) { toast((e as Error).message); } }}>Send link</button></div>}
@@ -105,6 +110,7 @@ export function Settings() {
       </section>
 
       <ReaderSection />
+      {isNative && <DownloaderSection />}
 
       <section>
         <h3>Backup</h3>
@@ -118,6 +124,7 @@ export function Settings() {
         <p class="muted small">Import also takes the backup from the old Claude study hub. If the file won't download there, copy its text and paste it here:</p>
         <PasteImport />
       </section>
+      <PrivacySection />
       <p class="muted small center">日本語 Hub · works offline once loaded · data stays on your device unless you turn on sync</p>
     </div>
   );
@@ -206,7 +213,7 @@ function OfflinePanel() {
   });
   useEffect(() => { refresh(); loadDict().then(() => tick(n => n + 1)).catch(() => {}); }, []);
   const v = pickVoice();
-  const files = info.lessons.filter(l => l.kind === "media");
+  const files = info.lessons.filter(l => !!l.media);
   const lb = lastBackup();
   const days = lb ? Math.floor((Date.now() - lb) / 864e5) : -1;
   const Row = ({ ok, title, sub, act }: { ok: boolean | undefined; title: string; sub: string; act?: any }) => (
@@ -215,15 +222,71 @@ function OfflinePanel() {
   return (
     <section>
       <h3>Offline & storage</h3>
+      {isNative ? <Row ok={true} title="Android app" sub="Everything the app needs is inside it, so it opens and runs without internet." /> : <>
       <Row ok={installed()} title="On your Home Screen" sub={installed() ? "Opens full screen like an app." : IOS ? "Safari → Share → Add to Home Screen. Home Screen apps keep their data more reliably on iPhone." : "Browser menu → Install app."} />
       <Row ok={info.sw} title="App saved for offline" sub={info.sw ? "Opens and runs without internet." : "Open the app once more while online to finish saving it."} />
       <Row ok={info.persisted} title="Data protected from clean-up" sub={info.persisted ? "The system won't clear it to free space." : "Not granted yet. It's asked for each time you open the app; being on the Home Screen helps."}
         act={!info.persisted && navigator.storage?.persist ? <button class="btn sm ghost" onClick={async () => { await navigator.storage.persist(); refresh(); }}>Ask now</button> : null} />
+      </>}
       <Row ok={dictInfo.entries > 0} title={"Dictionary: " + (dictInfo.full ? "full" : "common words")} sub={dictInfo.entries ? `${dictInfo.entries.toLocaleString()} entries on this device.` : "Loading…"} />
-      <Row ok={!!v && !basicOnly()} title={"Japanese voice: " + (v ? v.name : "none")} sub={!v ? "No Japanese voice found. Read aloud won't work." : basicOnly() ? (IOS ? "Works offline. For a nicer one: iPhone Settings → Accessibility → Spoken Content → Voices → Japanese → Kyoko or Otoya (Enhanced)." : "Works offline. Your system may offer better Japanese voices to download.") : "High-quality voice, works offline."} />
+      {isNative ? <Row ok={!!nativeInfo?.tts?.ok && !basicOnly()} title={"Japanese voice: " + (voiceName() || "none")} sub={!nativeInfo?.tts?.ok ? "No Japanese text-to-speech voice found. See Voice below." : basicOnly() ? "May need internet. Install the Japanese voice data (see Voice below) to use it offline." : "Installed on the phone, works offline."} />
+      : <Row ok={!!v && !basicOnly()} title={"Japanese voice: " + (v ? v.name : "none")} sub={!v ? "No Japanese voice found. Read aloud won't work." : basicOnly() ? (IOS ? "Works offline. For a nicer one: iPhone Settings → Accessibility → Spoken Content → Voices → Japanese → Kyoko or Otoya (Enhanced)." : "Works offline. Your system may offer better Japanese voices to download.") : "High-quality voice, works offline."} />}
       <Row ok={true} title={`${info.lessons.length} lessons, ${files.length} saved video/audio file${files.length === 1 ? "" : "s"}`} sub={(info.use || "") + ". Transcripts, words and stats work offline; YouTube video and Claude need internet."} />
-      <Row ok={days >= 0 && days < 14} title={"Backup: " + (days < 0 ? "never" : days === 0 ? "today" : days + " days ago")} sub="Your progress lives on this device. A backup file (in Files or iCloud Drive) brings it back on a new phone."
+      <Row ok={days >= 0 && days < 14} title={"Backup: " + (days < 0 ? "never" : days === 0 ? "today" : days + " days ago")} sub={"Your progress lives on this device. A backup file " + (isNative ? "(in Downloads or Google Drive)" : "(in Files or iCloud Drive)") + " brings it back on a new phone."}
         act={<button class="btn sm ghost" onClick={async () => { toast(await exportBackup()); tick(n => n + 1); }}>Back up now</button>} />
+    </section>
+  );
+}
+
+/** Android app only: the built-in video downloader (yt-dlp), its updates and the default quality. */
+function DownloaderSection() {
+  const st = useStore().settings;
+  const [v, setV] = useState(nativeInfo?.ytdlp || ""), [busy, setBusy] = useState(false);
+  const upd = async () => {
+    setBusy(true);
+    try { const r = await call<{ status: string; version: string }>("updateDownloader"); setV(r.version); toast(r.status === "DONE" ? "Downloader updated to " + r.version + "." : "The downloader is up to date."); }
+    catch (e: any) { toast(e.message); }
+    setBusy(false);
+  };
+  return (
+    <section>
+      <h3>Video downloads</h3>
+      <p class="muted small">Share a YouTube video to 日本語 Hub, or open a YouTube lesson and tap ⬇ Save offline. The video and its Japanese subtitles are saved inside this app only.</p>
+      <div class="seg small-seg">{([["480", "480p"], ["720", "720p"], ["audio", "Audio only"]] as const).map(([k, l]) =>
+        <button class={st.dlQuality === k ? "on" : ""} onClick={() => commit(s => { s.settings = { ...s.settings, dlQuality: k }; })}>{l}</button>)}</div>
+      <p class="muted small">480p is plenty for study and uses about 5–8 MB per 10 minutes; audio only is about 1 MB per minute.</p>
+      <div class="row wrap"><span class="muted small">Downloader (yt-dlp) {v || "…"}</span><button class="btn sm ghost" disabled={busy} onClick={upd}>{busy ? "Updating…" : "Update now"}</button></div>
+      <p class="muted small">YouTube changes often. The app checks for a new downloader once a day on Wi-Fi; if downloads start failing, tap Update now.</p>
+    </section>
+  );
+}
+
+/** What's stored, where, and a way to wipe it. */
+function PrivacySection() {
+  const [sure, setSure] = useState(false);
+  const erase = async () => {
+    if (isNative) await call("eraseAll").catch(() => {});
+    await clearIdb().catch(() => {});
+    try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage blocked */ }
+    if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k);
+    for (const r of (await navigator.serviceWorker?.getRegistrations?.()) || []) await r.unregister();
+    location.replace(location.pathname);
+  };
+  return (
+    <section>
+      <h3>Privacy</h3>
+      <ul class="small privacy">
+        <li>Your progress, words, lessons and saved videos are stored only on this device. There are no accounts, ads or analytics.</li>
+        <li>Keys and tokens (Claude, Google voice, WaniKani) stay on this device and are only sent to the service they belong to.</li>
+        <li>Data leaves the device only when you use a feature that needs it: Claude features send lesson text to Anthropic, sync sends your progress to your own Supabase project, and YouTube lessons load from YouTube.</li>
+        <li>Backup files contain your progress and lessons but never your keys.</li>
+      </ul>
+      {!sure ? <button class="btn sm ghost" onClick={() => setSure(true)}>Erase everything on this device…</button> : (
+        <div class="tip">
+          <p>This deletes all progress, words, lessons, saved videos, keys and settings here. Synced data in your own Supabase project and backup files you saved are not touched.</p>
+          <div class="row wrap"><button class="btn sm danger" onClick={erase}>Erase everything</button><button class="btn sm ghost" onClick={() => setSure(false)}>Keep my data</button></div>
+        </div>
+      )}
     </section>
   );
 }

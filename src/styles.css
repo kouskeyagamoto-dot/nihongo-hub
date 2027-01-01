@@ -270,3 +270,6 @@ ruby rt { font-size: .5em; color: var(--mute); }
 .ok-dot { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 800; flex: none; background: #2a3268; color: var(--mute); margin-top: 1px; }
 .ok-dot.ok { background: var(--good); color: #053; } .ok-dot.no { background: var(--warn); color: #3a2a00; }
 .ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip.warn { color: var(--warn); } .small-seg button { font-size: .8rem; padding: 7px 4px; }
+.offbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 2px; font-size: .85rem; } .offbar .mini { flex: 1; min-width: 80px; }
+.btn.danger { background: linear-gradient(180deg, #e5484d, #c4363b); box-shadow: 0 4px 0 #8f2226; } .privacy { margin: 4px 0 10px; padding-left: 1.2em; color: var(--mute); } .privacy li { margin: 4px 0; line-height: 1.45; }

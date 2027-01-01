@@ -7,12 +7,14 @@ import { loadDict, lookupAt, readingOf, senses } from "../lib/dict";
 import { hasAI } from "../lib/ai";
 import { runQueue } from "../lib/auto";
 import { sfx } from "../lib/sound";
+import { isNative, clipboardText } from "../lib/native";
+import { startDownload, useJobs } from "../lib/downloads";
 import { Sheet, toast } from "../ui";
 
 const FILTERS = [["all", "All"], ["yt", "Videos"], ["media", "Files"], ["text", "Text"]] as const;
 const icon = (m: LessonMeta) => (m.kind === "story" ? "📗" : m.kind === "text" ? "📄" : m.media?.type === "audio" ? "🎧" : "🎬");
 export const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-export const installed = () => matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+export const installed = () => isNative || matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
 
 // Chrome/Android/desktop offer a real install prompt; keep it for the setup card.
 let installEvt: any = null;
@@ -30,6 +32,7 @@ export function Library({ open, prefill }: { open: (id: string) => void; prefill
   useEffect(() => { storageUse().then(setUse); }, [lib.length]);
   useEffect(() => { if (prefill) setImp(prefill); }, [prefill]);
   const c = counts();
+  const jobs = useJobs();
   const shown = lib.filter(l => f === "all" || l.kind === f || (f === "text" && l.kind === "story"))
     .sort((a, b) => (b.opened || b.created) - (a.opened || a.created));
   const last = lib.filter(l => l.opened && !l.done).sort((a, b) => b.opened! - a.opened!)[0];
@@ -63,7 +66,10 @@ export function Library({ open, prefill }: { open: (id: string) => void; prefill
                 {m.newPct != null && <span class="chip blue">{m.newPct}% new</span>}
                 {m.done && <span class="chip ok">✓ done</span>}
                 {m.pendingAI && <span class="chip">translates when online</span>}
-                {m.kind === "yt" && <span class="chip">video needs internet</span>}
+                {jobs.get(m.id) ? <span class="chip blue">⬇ {jobs.get(m.id)!.pct != null ? Math.round(jobs.get(m.id)!.pct!) + "%" : "starting…"}</span>
+                  : m.dl === "failed" ? <span class="chip warn">download failed</span>
+                  : m.media && m.kind !== "text" ? <span class="chip ok">plays offline</span>
+                  : m.kind === "yt" && <span class="chip">video needs internet</span>}
               </div>
               <Bar m={m} />
             </div>
@@ -72,7 +78,7 @@ export function Library({ open, prefill }: { open: (id: string) => void; prefill
         {!shown.length && <p class="muted center">Nothing here yet. Tap ＋ Import.</p>}
       </div>
       {use && <p class="muted small center">{use} on this device</p>}
-      {imp && <ImportSheet pre={imp} onClose={() => { setImp(null); if (location.hash.includes("import")) history.replaceState(null, "", "#read"); }} open={id => { setImp(null); open(id); }} />}
+      {imp && <ImportSheet key={JSON.stringify(imp)} pre={imp} onClose={() => { setImp(null); if (location.hash.includes("import")) history.replaceState(null, "", "#read"); }} open={id => { setImp(null); open(id); }} />}
       {words && <WordsSheet start={words} onClose={() => setWords("")} />}
     </div>
   );
@@ -139,6 +145,7 @@ function ImportSheet({ pre, onClose, open }: { pre: Prefill; onClose: () => void
   const [tab, setTab] = useState<"yt" | "media" | "text">("yt");
   const [url, setUrl] = useState(""), [title, setTitle] = useState(pre.title || ""), [txt, setTxt] = useState(""), [file, setFile] = useState<File | null>(null), [busy, setBusy] = useState(false);
   const [ai, setAi] = useState(S.settings.autoAI);
+  const [dl, setDl] = useState(isNative); // Android app: download the video and its Japanese subtitles
   const vid = youtubeId(url);
 
   /** Put pasted/shared text where it belongs and switch to the right tab. */
@@ -151,7 +158,7 @@ function ImportSheet({ pre, onClose, open }: { pre: Prefill; onClose: () => void
   };
   useEffect(() => { const s = [pre.u, pre.t].filter(Boolean).join("\n"); if (s) route(s, "share"); }, []);
   const paste = async () => {
-    try { const t = await navigator.clipboard.readText(); if (!t.trim()) { toast("The clipboard is empty."); return; } sfx.tap(); route(t, "paste"); }
+    try { const t = isNative ? await clipboardText() : await navigator.clipboard.readText(); if (!t.trim()) { toast("The clipboard is empty."); return; } sfx.tap(); route(t, "paste"); }
     catch { toast("Couldn't read the clipboard. Long-press a box and choose Paste instead."); }
   };
   useEffect(() => {
@@ -160,6 +167,16 @@ function ImportSheet({ pre, onClose, open }: { pre: Prefill; onClose: () => void
     fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent("https://www.youtube.com/watch?v=" + vid)}`).then(r => (r.ok ? r.json() : null)).then(j => j?.title && setTitle(j.title)).catch(() => {});
   }, [vid]);
   const loadSubs = async (f?: File) => { if (f) setTxt(await f.text()); };
+  /** Pick a video/audio file and, optionally, its subtitles in one go; subtitles with the same name are matched up. */
+  const pickFiles = async (list: FileList | null) => {
+    const fs = [...(list || [])];
+    const isSub = (f: File) => /\.(srt|vtt|ass|txt)$/i.test(f.name);
+    const media = fs.find(f => !isSub(f));
+    const stem = (n: string) => n.replace(/\.[^.]+$/, "").replace(/\.(ja|jpn|jp|ja-orig)$/i, "").toLowerCase();
+    const sub = fs.filter(isSub).sort((a, b) => +(media ? stem(b.name) === stem(media.name) : 0) - +(media ? stem(a.name) === stem(media.name) : 0))[0];
+    if (media) setFile(media);
+    if (sub) { setTxt(await sub.text()); toast("Subtitles loaded from " + sub.name); }
+  };
   const lines = parseTranscript(txt);
   const timed = lines.some(l => l.t != null);
 
@@ -171,6 +188,7 @@ function ImportSheet({ pre, onClose, open }: { pre: Prefill; onClose: () => void
       if (tab === "yt") {
         if (!vid) throw new Error("That doesn't look like a YouTube link.");
         id = await addLesson({ kind, title: title.trim() || "YouTube video", yt: vid }, lines);
+        if (isNative && dl) startDownload(id, "https://www.youtube.com/watch?v=" + vid);
       } else if (tab === "media") {
         if (!file) throw new Error("Choose a video or audio file.");
         const type = file.type.startsWith("audio") || /\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(file.name) ? "audio" : "video";
@@ -183,7 +201,9 @@ function ImportSheet({ pre, onClose, open }: { pre: Prefill; onClose: () => void
       const hasLines = tab === "text" || lines.length > 0;
       if (hasAI() && ai && hasLines) { update(id, { pendingAI: true }); runQueue(); }
       if (hasAI() && ai !== S.settings.autoAI) commit(s => { s.settings = { ...s.settings, autoAI: ai }; }); // remember the choice
-      sfx.right(2); toast(hasAI() && ai && hasLines ? (navigator.onLine ? "Added. Translating in the background…" : "Added. It'll translate once you're online.") : "Added to your library."); open(id);
+      sfx.right(2);
+      if (isNative && dl && tab === "yt") toast(lines.length ? "Added. Downloading the video…" : "Added. Downloading the video and its Japanese subtitles…");
+      else toast(hasAI() && ai && hasLines ? (navigator.onLine ? "Added. Translating in the background…" : "Added. It'll translate once you're online.") : "Added to your library."); open(id);
     } catch (e: any) {
       toast(/quota/i.test(e?.name + e?.message) ? "Not enough storage on this device for that file." : e.message || String(e));
     }
@@ -201,11 +221,16 @@ function ImportSheet({ pre, onClose, open }: { pre: Prefill; onClose: () => void
       {tab === "yt" && <>
         <input placeholder="YouTube link" value={url} onInput={e => { const v = (e.target as HTMLInputElement).value; setUrl(v); setTitle(""); }} inputMode="url" />
         {vid && <img class="thumb big" src={`https://i.ytimg.com/vi/${vid}/mqdefault.jpg`} alt="" />}
-        <p class="muted small">YouTube videos stream, so they need internet. The transcript, words and stats still work offline. To keep the video itself offline, import the file instead.</p>
+        {isNative ? <>
+          <label class="switchrow"><input type="checkbox" checked={dl} onChange={e => setDl((e.target as HTMLInputElement).checked)} /> Download the video and its Japanese subtitles, so it plays offline</label>
+          {dl && <div class="seg small-seg">{([["480", "Video (480p)"], ["720", "Sharper (720p)"], ["audio", "Audio only"]] as const).map(([k, l]) =>
+            <button class={S.settings.dlQuality === k ? "on" : ""} onClick={() => commit(s => { s.settings = { ...s.settings, dlQuality: k }; })}>{l}</button>)}</div>}
+          {dl && <p class="muted small">It keeps downloading if you go back to YouTube. Leave the transcript empty unless you have a better one.</p>}
+        </> : <p class="muted small">YouTube videos stream, so they need internet. The transcript, words and stats still work offline. To keep the video itself offline, import the file instead.</p>}
       </>}
       {tab === "media" && <>
-        <label class="btn ghost filebtn">{file ? "🎬 " + file.name : "Choose video or audio"}<input type="file" accept="video/*,audio/*" onChange={e => setFile((e.target as HTMLInputElement).files?.[0] || null)} /></label>
-        {file && <p class="muted small">{(file.size / 1048576).toFixed(1)} MB. It's saved on this device so it plays offline; it isn't synced or uploaded.</p>}
+        <label class="btn ghost filebtn">{file ? "🎬 " + file.name : "Choose video or audio (and subtitles)"}<input type="file" multiple accept="video/*,audio/*,.srt,.vtt,.ass,.txt" onChange={e => pickFiles((e.target as HTMLInputElement).files)} /></label>
+        <p class="muted small">{file ? `${(file.size / 1048576).toFixed(1)} MB. It's saved on this device so it plays offline; it isn't synced or uploaded.` : "Tip: select the video and its .srt/.vtt file together, and the subtitles are added for you."}</p>
       </>}
       <input placeholder="Title (optional)" value={title} onInput={e => setTitle((e.target as HTMLInputElement).value)} lang="ja" />
       <label class="muted small">{tab === "text" ? "Japanese text: an article, a chapter, lyrics…" : "Transcript or subtitles (Japanese)"}</label>

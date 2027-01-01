@@ -19,6 +19,7 @@ export interface LessonMeta {
   newPct?: number; words?: number;               // share of new words, total words (filled on first open)
   level?: string; analysis?: Analysis; hasEn?: boolean;
   pendingAI?: boolean;                           // translate and analyze with Claude once online
+  dl?: "running" | "failed"; dlErr?: string;     // downloading the video for offline (Android app)
 }
 
 let lib: LessonMeta[] | null = null;
@@ -64,6 +65,12 @@ export async function saveLines(id: string, lines: Line[]) {
   update(id, { hasEn: lines.some(l => !!l.en), n: lines.length, timed: lines.some(l => l.t != null) });
 }
 export const mediaOf = (id: string) => get<Blob>("media:" + id);
+/** Keep a video or audio file with a lesson (e.g. a YouTube lesson), so it plays offline. Progress is kept. */
+export async function attachMedia(id: string, file: File | Blob, name: string) {
+  const type = (file.type || "").startsWith("audio") || /\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(name) ? "audio" : "video";
+  await set("media:" + id, file);
+  update(id, { media: { type, name, size: file.size }, dl: undefined, dlErr: undefined });
+}
 export function update(id: string, p: Partial<LessonMeta>) {
   if (!lib) return;
   const i = lib.findIndex(l => l.id === id);
@@ -109,7 +116,12 @@ export async function lessonsForBackup() {
 export async function restoreLessons(items: { meta: LessonMeta; lines?: Line[] }[]): Promise<number> {
   await loadLib();
   let n = 0;
-  for (const { meta, lines } of items) {
+  for (const it of items) {
+    // Only well-formed lessons come back: a plain id, a known kind, text-only lines.
+    if (!it || typeof it !== "object" || !it.meta || typeof it.meta.id !== "string" || !/^[\w-]{1,64}$/.test(it.meta.id) || !["yt", "media", "text", "story"].includes(it.meta.kind)) continue;
+    const meta: LessonMeta = { ...it.meta, title: String(it.meta.title || "Lesson").slice(0, 200), yt: typeof it.meta.yt === "string" && /^[\w-]{11}$/.test(it.meta.yt) ? it.meta.yt : undefined, dl: undefined, dlErr: undefined };
+    const lines = Array.isArray(it.lines) ? it.lines.filter((l: any) => l && typeof l.jp === "string").slice(0, 20000)
+      .map((l: any) => ({ jp: l.jp.slice(0, 2000), en: typeof l.en === "string" ? l.en.slice(0, 2000) : undefined, t: Number.isFinite(l.t) ? l.t : undefined, e: Number.isFinite(l.e) ? l.e : undefined })) : undefined;
     const i = lib!.findIndex(x => x.id === meta.id);
     if (i >= 0) { if (meta.kind === "story" && !lib![i].opened) lib![i] = { ...lib![i], ...meta }; continue; }
     if (meta.kind === "story" || !lines) continue;

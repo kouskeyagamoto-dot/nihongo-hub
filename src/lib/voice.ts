@@ -1,5 +1,6 @@
 import { get, set } from "idb-keyval";
 import { S, SEC } from "./store";
+import { isNative, call, on, info } from "./native";
 
 // ---------- device voices ----------
 let voices: SpeechSynthesisVoice[] = [];
@@ -19,7 +20,9 @@ export function pickVoice(): SpeechSynthesisVoice | undefined {
   return all.find(v => v.name === S.settings.voice) || all[0];
 }
 /** True when the device only has a basic voice, so we can suggest downloading a better one. */
-export const basicOnly = () => { const v = pickVoice(); return !v || score(v) < 10; };
+export const basicOnly = () => { if (isNative) return !info?.tts?.offline; const v = pickVoice(); return !v || score(v) < 10; };
+/** The voice that will speak, for display (Android's engine voice in the app). */
+export const voiceName = () => (isNative ? info?.tts?.voice || (info?.tts?.ok ? "Android voice" : "") : pickVoice()?.name || "");
 
 // ---------- neural voice (Google Cloud Text-to-Speech, user's own key) ----------
 let vctx: AudioContext | null = null;
@@ -57,9 +60,12 @@ const emit = (s: SayState) => { sayState = s; listeners.forEach(f => f(s)); };
 export function stopSay() {
   try { current?.stop(); } catch { /* already stopped */ }
   current = null;
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  if (isNative) call("stopSpeak").catch(() => {});
+  else if ("speechSynthesis" in window) speechSynthesis.cancel();
   emit("idle");
 }
+// The Android WebView has no speechSynthesis, so the app speaks through Android's text-to-speech (offline voices work).
+if (isNative) on("tts", (d: { state: SayState }) => emit(d.state));
 
 /** Speak Japanese. Call straight from a tap handler: iOS refuses speech started later. */
 export function say(text: string, opts: { slow?: boolean } = {}) {
@@ -77,6 +83,7 @@ export function say(text: string, opts: { slow?: boolean } = {}) {
   device(text, opts);
 }
 function device(text: string, opts: { slow?: boolean }) {
+  if (isNative) { emit("loading"); call("speak", { text, rate: (opts.slow ? 0.7 : 1) * S.settings.rate }).catch(() => emit("idle")); return; }
   if (!("speechSynthesis" in window)) { emit("idle"); return; }
   const u = new SpeechSynthesisUtterance(text);
   const v = pickVoice(); if (v) u.voice = v;
@@ -89,9 +96,10 @@ function device(text: string, opts: { slow?: boolean }) {
 
 // ---------- speech recognition ----------
 const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-export const canListen = () => !!SR;
+export const canListen = () => !!SR || isNative;
 export interface Listening { stop(): void }
 export function listen(h: { onText(t: string, final: boolean): void; onEnd(err?: string): void }): Listening | null {
+  if (isNative) return listenNative(h);
   if (!SR) return null;
   stopSay();
   const r = new SR();
@@ -108,4 +116,16 @@ export function listen(h: { onText(t: string, final: boolean): void; onEnd(err?:
   r.onend = () => end();
   try { r.start(); } catch { return null; }
   return { stop: () => { try { r.stop(); } catch { /* ended */ } } };
+}
+
+/** Android's speech recognizer, asked to stay on the phone when the Japanese offline pack is installed. */
+function listenNative(h: { onText(t: string, final: boolean): void; onEnd(err?: string): void }): Listening {
+  stopSay();
+  let ended = false;
+  const offs = [
+    on("sr", (d: { text: string; final: boolean }) => h.onText(d.text, d.final)),
+    on("srEnd", (d: { err?: string }) => { if (ended) return; ended = true; offs.forEach(f => f()); h.onEnd(d?.err); }),
+  ];
+  call("listen").catch(e => { if (!ended) { ended = true; offs.forEach(f => f()); h.onEnd(e.message); } });
+  return { stop: () => { call("stopListen").catch(() => {}); } };
 }

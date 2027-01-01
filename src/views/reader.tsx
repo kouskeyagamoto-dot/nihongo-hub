@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { memo } from "preact/compat";
 import { S, commit, bump, useStore } from "../lib/store";
 import { loadDict, tokenize, type Tok } from "../lib/dict";
-import { linesOf, saveLines, mediaOf, metaOf, update, loadLib, startTimer, removeLesson, useLib, type LessonMeta } from "../lib/library";
-import { analyzeLesson } from "../lib/auto";
+import { linesOf, saveLines, mediaOf, metaOf, update, loadLib, startTimer, removeLesson, useLib, attachMedia, type LessonMeta } from "../lib/library";
+import { isNative } from "../lib/native";
+import { useJobs, startDownload, cancelDownload } from "../lib/downloads";
+import { analyzeLesson, LONG, requestsFor } from "../lib/auto";
 import { LineSheet } from "./line";
 import { parseTranscript, fmtTime, type Line } from "../lib/subs";
 import { markKnown, statusOf, isLingq, undoBulk } from "../lib/words";
@@ -72,7 +74,7 @@ export function Reader({ id, back }: { id: string; back: () => void }) {
       const ls = await linesOf(id); if (dead) return;
       linesRef.current = ls; setLines(ls); seen.current = (m.readTo || 0) - 1;
       setActive(m.pos ?? -1);
-      if (m.kind === "media") { const b = await mediaOf(id); if (!dead) b ? setBlob(b) : setMErr("The saved file is missing on this device."); }
+      if (m.media) { const b = await mediaOf(id); if (!dead) { if (b) setBlob(b); else if (m.kind === "media") setMErr("The saved file is missing on this device."); } }
       if (m.pos) setTimeout(() => document.querySelector(`[data-i="${m.pos}"]`)?.scrollIntoView({ block: "center" }), 50);
     })();
     return () => { dead = true; };
@@ -91,6 +93,17 @@ export function Reader({ id, back }: { id: string; back: () => void }) {
     })().catch(e => toast("Dictionary didn't load: " + e.message));
     return () => { dead = true; };
   }, [lines]);
+
+  // A download that finished while you're here: switch to the offline copy, and pick up its subtitles.
+  const jobs = useJobs(), job = jobs.get(id);
+  const libMeta = libNow.find(l => l.id === id);
+  useEffect(() => {
+    if (!libMeta) return;
+    if (libMeta.media && !blob) mediaOf(id).then(b => { if (b) { setMeta(metaOf(id)); setBlob(b); } });
+    if (lines && !lines.length && libMeta.n) linesOf(id).then(ls => { linesRef.current = ls; setLines(ls); setMeta(metaOf(id)); });
+    if (libMeta.dl !== meta?.dl || libMeta.title !== meta?.title) setMeta(metaOf(id));
+  }, [libMeta?.media?.name, libMeta?.n, libMeta?.dl, libMeta?.title]);
+  const attach = async (f?: File) => { if (!f) return; await attachMedia(id, f, f.name); setMeta(metaOf(id)); setBlob(f); sfx.done(); toast("Saved with the lesson. It now plays offline."); };
 
   // A translation that finished in the background (queued while offline) shows up without reopening the lesson.
   const aiAt = libNow.find(l => l.id === id)?.analysis?.at;
@@ -200,9 +213,23 @@ export function Reader({ id, back }: { id: string; back: () => void }) {
 
       {(meta.kind === "yt" || meta.kind === "media") && (
         <div class="rd-media">
-          {meta.kind === "yt" && meta.yt && <YouTube id={meta.yt} start={startOf(Math.max(0, meta.pos || 0))} onReady={onMedia} onError={setMErr} />}
-          {meta.kind === "media" && blob && meta.media && <LocalMedia blob={blob} type={meta.media.type} start={startOf(Math.max(0, meta.pos || 0))} onReady={onMedia} />}
-          {mErr && <p class="bad small">{!navigator.onLine && meta.kind === "yt" ? "You're offline, so the video can't play. The transcript, dictionary and Read aloud still work." : mErr}</p>}
+          {blob && meta.media ? <LocalMedia key={meta.media.name} blob={blob} type={meta.media.type} start={startOf(Math.max(0, meta.pos || 0))} onReady={onMedia} />
+            : meta.kind === "yt" && meta.yt && <YouTube id={meta.yt} start={startOf(Math.max(0, meta.pos || 0))} onReady={onMedia} onError={setMErr} />}
+          {mErr && !blob && <p class="bad small">{!navigator.onLine && meta.kind === "yt" ? "You're offline, so the video can't play. The transcript, dictionary and Read aloud still work." : mErr}</p>}
+          {meta.kind === "yt" && meta.yt && !blob && (
+            <div class="offbar" onClick={e => e.stopPropagation()}>
+              {isNative ? (job ? <>
+                <span>⬇ {job.pct != null ? Math.round(job.pct) + "%" : "Starting…"}</span>
+                <div class="mini"><i style={{ width: (job.pct || 0) + "%" }} /></div>
+                <button class="link" onClick={() => cancelDownload(id)}>Cancel</button>
+              </> : <>
+                {meta.dl === "failed" && <span class="bad">{meta.dlErr || "The download failed."}</span>}
+                <button class="chipbtn" onClick={() => { sfx.tap(); startDownload(id, "https://www.youtube.com/watch?v=" + meta.yt); }}>{meta.dl === "failed" ? "↻ Retry download" : "⬇ Save offline"}</button>
+              </>) : (
+                <label class="chipbtn filebtn">📎 Have the video file? Attach it to play offline<input type="file" accept="video/*,audio/*" onChange={e => attach((e.target as HTMLInputElement).files?.[0])} /></label>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -340,7 +367,8 @@ function InfoSheet({ meta, lines, toks, onClose, jump, onLines, onTap, back, ref
     for (const g of spotted) if (!m.has(g.id)) m.set(g.id, g);
     return [...m.values()].sort((a, b) => a.line - b.line);
   }, [spotted, ai]);
-  const run = async () => {
+  const run = async (sure = false) => {
+    if (!sure && meta.n > LONG) { toast(`${meta.n} lines is about ${requestsFor(meta.n)} Claude requests on your key.`, { label: "Translate anyway", fn: () => run(true) }); return; }
     if (!navigator.onLine) { update(meta.id, { pendingAI: true }); refresh(); toast("You're offline. It'll translate by itself once you're back online."); return; }
     setBusy("Starting…");
     try {
@@ -362,7 +390,7 @@ function InfoSheet({ meta, lines, toks, onClose, jump, onLines, onTap, back, ref
       </div>}
 
       {hasAI() ? (
-        <button class="btn ghost" disabled={!!busy || !!meta.pendingAI} onClick={run}>{busy || (meta.pendingAI ? "Waiting for internet to translate…" : ai ? "Analyze again with Claude" : meta.hasEn ? "Summary and key grammar (Claude)" : "Translate every line and analyze (Claude)")}</button>
+        <button class="btn ghost" disabled={!!busy || !!meta.pendingAI} onClick={() => run()}>{busy || (meta.pendingAI ? "Waiting for internet to translate…" : ai ? "Analyze again with Claude" : meta.hasEn ? "Summary and key grammar (Claude)" : "Translate every line and analyze (Claude)")}</button>
       ) : <p class="tip">Add your Claude key in Settings to translate every line, get a summary and a difficulty level. The word stats and grammar below work offline.</p>}
 
       {ws && ws.freq.length > 0 && <>

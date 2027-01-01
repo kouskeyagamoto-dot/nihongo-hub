@@ -6,6 +6,7 @@ import { wkCached } from "../lib/wanikani";
 import { ankiAlive, ankiAdd, ankiFile, ankiHas } from "../lib/anki";
 import { toast } from "../ui";
 import { counts } from "../lib/words";
+import { isNative, saveFile } from "../lib/native";
 import { sfx } from "../lib/sound";
 
 export function Progress() {
@@ -91,7 +92,8 @@ function MineList() {
     setBusy(false);
   };
   const file = () => {
-    const a = document.createElement("a"); a.href = URL.createObjectURL(ankiFile(waiting)); a.download = "mined-words.txt"; a.click();
+    if (isNative) { ankiFile(waiting).text().then(t => saveFile("mined-words.txt", "text/plain", t)); }
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(ankiFile(waiting)); a.download = "mined-words.txt"; a.click(); }
     commit(s => { const mm = { ...s.mine }; for (const m of waiting) mm[m.id] = { ...m, sent: true, upd: Date.now() }; s.mine = mm; });
     toast("Import the file in Anki: File → Import.");
   };

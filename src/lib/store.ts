@@ -31,6 +31,7 @@ export interface Settings {
   sbUrl: string; sbKey: string;
   readFuri: "new" | "all" | "off"; readEn: boolean; readSize: number; readFollow: boolean; readPause: boolean;
   wkAuto: boolean; autoAI: boolean;
+  dlQuality: "480" | "720" | "audio";   // Android app downloads
 }
 export interface State {
   v: 1;
@@ -54,7 +55,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ankiDeck: "日本語 Hub::Mined", ankiUrl: "http://127.0.0.1:8765",
   sbUrl: "", sbKey: "",
   readFuri: "new", readEn: false, readSize: 1.15, readFollow: true, readPause: true,
-  wkAuto: true, autoAI: false
+  wkAuto: true, autoAI: false, dlQuality: "480"
 };
 const blank = (): State => ({ v: 1, settings: { ...DEFAULT_SETTINGS }, learned: {}, cards: {}, log: {}, talks: [], mine: {}, notes: {}, stars: {}, words: {}, upd: 0 });
 

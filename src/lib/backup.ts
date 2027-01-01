@@ -3,6 +3,7 @@ import { merge } from "./sync";
 import { newSrs } from "./srs";
 import { BY_ID } from "../data/grammar";
 import { lessonsForBackup, restoreLessons } from "./library";
+import { isNative, saveFile } from "./native";
 
 export const lastBackup = () => +(localStorage.getItem("last-backup") || 0);
 
@@ -12,6 +13,11 @@ export async function exportBackup(): Promise<string> {
   const lessons = await lessonsForBackup();
   const name = "nihongo-hub-backup-" + new Date().toISOString().slice(0, 10) + ".json";
   const body = JSON.stringify({ app: "nihongo-hub", v: 2, at: Date.now(), state: S, lessons });
+  if (isNative) {
+    const r = await saveFile(name, "application/json", body);
+    if (!r.saved) return "Backup cancelled.";
+    localStorage.setItem("last-backup", String(Date.now())); return "Backup saved.";
+  }
   const file = new File([body], name, { type: "application/json" });
   const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
   if (nav.canShare?.({ files: [file] }) && matchMedia("(pointer: coarse)").matches) {
@@ -25,9 +31,28 @@ export async function exportBackup(): Promise<string> {
 }
 
 /** Accepts this app's backup or the old Claude study hub's export, and merges it in. */
+/** Backups are treated as untrusted files: size-limited, parsed without prototype keys, and shape-checked before merging. */
+const MAX_BACKUP = 80 * 1024 * 1024;
+const OBJ = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+function checkState(st: unknown): st is State {
+  if (!OBJ(st)) return false;
+  const maps = ["learned", "cards", "log", "mine", "words", "notes", "stars"] as const;
+  for (const k of maps) if ((st as any)[k] != null && !OBJ((st as any)[k])) return false;
+  if ((st as any).talks != null && !Array.isArray((st as any).talks)) return false;
+  if ((st as any).settings != null && !OBJ((st as any).settings)) return false;
+  return true;
+}
+export function parseSafe(text: string): any {
+  if (text.length > MAX_BACKUP) throw new Error("That file is too big to be a backup.");
+  return JSON.parse(text, (k, v) => (k === "__proto__" || k === "constructor" || k === "prototype" ? undefined : v));
+}
+
 export async function importBackup(text: string): Promise<string> {
-  const j = JSON.parse(text);
+  let j: any;
+  try { j = parseSafe(text); } catch (e: any) { throw new Error(/too big/.test(e.message) ? e.message : "That file isn't valid backup data."); }
+  if (!OBJ(j)) throw new Error("That file isn't a backup from either app.");
   if (j.app === "nihongo-hub" && j.state) {
+    if (!checkState(j.state)) throw new Error("That backup looks damaged, so nothing was changed.");
     replaceState(merge(S, j.state as State));
     const n = Array.isArray(j.lessons) ? await restoreLessons(j.lessons) : 0;
     return n ? `Backup merged, with ${n} lesson${n > 1 ? "s" : ""}.` : "Backup merged.";

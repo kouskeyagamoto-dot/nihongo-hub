@@ -52,6 +52,12 @@ The app uses your device's Japanese voice. **On iPhone, download a better one:**
 
 For a neural voice, turn on "Neural voice" and paste a Google Cloud Text-to-Speech API key. Each clip is cached after the first time it plays.
 
+## Privacy
+
+Everything stays on your device: no accounts, ads or analytics. Keys never leave the device except to the service they belong to, and backups never include them. See [SECURITY.md](SECURITY.md) for the details and how to report a problem.
+
+The web app can also run inside a companion Android app (kept separately) that adds the phone's own Japanese voice, speech recognition and offline video. In a browser those parts simply don't appear.
+
 ## Keys and tokens
 
 All of these are optional and stay on the device. They are never synced.

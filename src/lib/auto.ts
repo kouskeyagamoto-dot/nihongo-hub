@@ -18,6 +18,10 @@ export async function analyzeLesson(id: string, onProgress?: (done: number, tota
   return ls;
 }
 
+/** Lessons longer than this aren't translated automatically (a whole film's subtitles can be 1,500+ lines); you start them yourself. */
+export const LONG = 300;
+export const requestsFor = (n: number) => Math.max(1, Math.ceil(n / 60));
+
 let running = false;
 /** Lessons marked "translate when online" get done as soon as there's a connection and a key. */
 export async function runQueue() {
@@ -25,8 +29,10 @@ export async function runQueue() {
   running = true;
   try {
     const lib = await loadLib();
-    for (const m of lib.filter((l: LessonMeta) => l.pendingAI)) {
+    // A few lessons per run at most, so a big import can't quietly run up your Claude bill.
+    for (const m of lib.filter((l: LessonMeta) => l.pendingAI).slice(0, 5)) {
       if (!navigator.onLine) break;
+      if (m.n > LONG) { update(m.id, { pendingAI: false }); toast(`“${m.title.slice(0, 24)}” has ${m.n} lines (about ${requestsFor(m.n)} Claude requests), so it wasn't translated automatically. Start it from ⓘ if you want it.`); continue; }
       try { await analyzeLesson(m.id); toast(`Translated “${m.title.slice(0, 28)}”`); }
       catch (e: any) {
         const msg = String(e?.message || e);
