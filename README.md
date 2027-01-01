@@ -2,6 +2,8 @@
 
 A study app for the road from N4 to N2. It covers grammar lessons, spaced-repetition reviews and speaking practice, and it tracks your WaniKani and Anki work alongside them. It's an installable web app that works offline once loaded.
 
+**Open it:** https://kouskeyagamoto-dot.github.io/nihongo-hub/beta/ (this branch, the test version with the reader). The main app is at https://kouskeyagamoto-dot.github.io/nihongo-hub/. On a phone, use the browser's *Add to Home Screen* to install it.
+
 ## What's in it
 
 - **Today**: one checklist for Anki, WaniKani, grammar reviews, new grammar and speaking, plus a streak and a daily XP goal.
