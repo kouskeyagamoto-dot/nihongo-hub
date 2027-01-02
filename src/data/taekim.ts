@@ -14,7 +14,7 @@ const PAGES: Record<string, string> = {
   actionclause: "n5-18 n3-45",
   define: "n5-19",
   try: "n4-5",
-  favors: "n4-7 n4-8",
+  favors: "n4-7 n4-8 kd-2 kd-3 kd-8",
   requests: "n5-6 n5-9",
   causepass: "n4-27 n4-28 n4-29 n4-47",
   honorific: "kg-1 kg-2 kg-3 kg-4 kg-5 kg-6 kg-7 kg-8 kg-9 kg-10 kg-11 kg-12 kg-13 kg-14 kg-15 kg-16 kg-17 kg-18 kg-19 kg-20 kg-22",

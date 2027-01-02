@@ -6,7 +6,7 @@ import { Sheet } from "../ui";
 import { LessonFlow } from "./lesson";
 import { sfx } from "../lib/sound";
 
-const ORDER: Level[] = ["n5", "n4", "n3", "kg", "n2", "n1"];
+const ORDER: Level[] = ["n5", "n4", "kd", "n3", "kg", "n2", "n1", "po"];
 const UNIT = 6;
 
 export function Learn() {

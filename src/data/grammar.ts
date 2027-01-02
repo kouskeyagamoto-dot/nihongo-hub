@@ -76,6 +76,30 @@ n4|〜ことがある|sometimes happens
 n4|〜だろう|probably (plain)
 n4|〜しか〜ない|only
 n4|〜でも (例示)|or something
+kd|今(いま)、ちょっといいですか|is now a good time?
+kd|〜てもらえると助(たす)かります|it'd really help if you could
+kd|〜てくれるとうれしい|I'd love it if you
+kd|急(いそ)がなくて大丈夫(だいじょうぶ)です|there's no rush
+kd|無理(むり)なら大丈夫(だいじょうぶ)です|it's fine if you can't
+kd|わざわざ|going out of your way
+kd|助(たす)かりました|that really helped
+kd|〜てくれてうれしい|I'm so happy you
+kd|〜ところが素敵(すてき)です|I love how you
+kd|そう言(い)ってもらえるとうれしいです|accepting a compliment
+kd|気(き)にかけてくれてありがとう|thanks for thinking of me
+kd|大変(たいへん)でしたね|that must have been hard
+kd|つらかったね|that must have hurt
+kd|無理(むり)しないでね|don't push yourself
+kd|いつでも話(はなし)を聞(き)くよ|I'm here to listen
+kd|何(なに)かできることがあれば|if there's anything I can do
+kd|応援(おうえん)しています|I'm rooting for you
+kd|お互(たが)い様(さま)です|we all need help sometimes
+kd|気持(きも)ちはうれしいんですが|I appreciate it, but
+kd|また誘(さそ)ってください|please ask me again
+kd|気持(きも)ちは分(わ)かります|I understand how you feel
+kd|勘違(かんちが)いかもしれませんが|I may be wrong, but
+kd|〜ともっとよくなると思(おも)います|it'd be even better if
+kd|嫌(いや)な思(おも)いをさせて|sorry for upsetting you
 n3|〜ことにしている|make it a rule to
 n3|〜ようにしている|try to, habitually
 n3|〜わけだ|no wonder / that means
@@ -366,11 +390,53 @@ n1|〜を踏(ふ)まえて|taking into account
 n1|〜なりとも|at least a little
 n1|〜だの〜だの|things like (complaint)
 n1|〜ではあるまいし|it's not as if
-n1|〜ならいざしらず|it's one thing if`;
+n1|〜ならいざしらず|it's one thing if
+po|木漏(こも)れ日(び)|sunlight through the leaves
+po|花冷(はなび)え|the chill of blossom season
+po|花吹雪(はなふぶき)|a blizzard of petals
+po|蝉時雨(せみしぐれ)|cicadas singing like rain
+po|小春日和(こはるびより)|a warm spell in early winter
+po|黄昏(たそがれ)|dusk, when faces blur
+po|切(せつ)ない|a tender ache
+po|儚(はかな)い|fleeting
+po|名残惜(なごりお)しい|sorry to part
+po|面影(おもかげ)|a trace of how it used to be
+po|余韻(よいん)|what lingers afterwards
+po|一期一会(いちごいちえ)|this meeting comes only once
+po|心(こころ)に染(し)みる|to sink into your heart
+po|心(こころ)が洗(あら)われる|to feel washed clean
+po|目頭(めがしら)が熱(あつ)くなる|to be close to tears
+po|後(うし)ろ髪(がみ)を引(ひ)かれる|to leave with a heavy heart
+po|胸(むね)が躍(おど)る|your heart dances
+po|水(みず)に流(なが)す|to let it flow away
+po|旅立(たびだ)つ|to set out on a journey
+po|息(いき)を引(ひ)き取(と)る|to breathe one's last
+po|帰(かえ)らぬ人(ひと)となる|to become one who won't return
+po|虹(にじ)の橋(はし)を渡(わた)る|to cross the rainbow bridge
+po|月(つき)が綺麗(きれい)ですね|a quiet "I love you"
+po|ご縁(えん)がなかった|it wasn't meant to be
+po|考(かんが)えておきます|I'll think about it (often "no")
+po|微妙(びみょう)|hmm, not great
+po|おいとまする|to take your leave
+po|席(せき)を外(はず)す|to step away
+po|一身上(いっしんじょう)の都合(つごう)|personal reasons
+po|大人(おとな)の事情(じじょう)|reasons nobody says out loud
+po|情(なさ)けは人(ひと)のためならず|kindness comes back to you
+po|雨降(あめふ)って地固(じかた)まる|after rain, firmer ground
+po|袖振(そでふ)り合(あ)うも多生(たしょう)の縁(えん)|even brushing sleeves is fate
+po|明日(あした)は明日(あした)の風(かぜ)が吹(ふ)く|tomorrow is another day
+po|人間万事塞翁(にんげんばんじさいおう)が馬(うま)|you never know which luck is good
+po|住(す)めば都(みやこ)|anywhere can become home
+po|縁(えん)の下(した)の力持(ちからも)ち|the one holding things up unseen
+po|高嶺(たかね)の花(はな)|a flower on a high peak
+po|花(はな)より団子(だんご)|dumplings over blossoms
+po|言(い)わぬが花(はな)|better left unsaid
+po|立(た)つ鳥(とり)跡(あと)を濁(にご)さず|leave no mess behind
+po|実(みの)るほど頭(こうべ)を垂(た)れる稲穂(いなほ)かな|the fuller the ear, the lower it bows`;
 
-export type Level = "n5" | "n4" | "n3" | "n2" | "n1" | "kg";
+export type Level = "n5" | "n4" | "n3" | "n2" | "n1" | "kg" | "kd" | "po";
 export interface Point { id: string; s: Level; p: string; m: string; n: number }
-export const LEVELS: Record<Level, string> = { n5: "N5 review", n4: "N4", n3: "N3", n2: "N2", n1: "N1", kg: "Keigo" };
+export const LEVELS: Record<Level, string> = { n5: "N5 review", n4: "N4", n3: "N3", n2: "N2", n1: "N1", kg: "Keigo", kd: "Kind words", po: "Poetic" };
 
 const cnt: Record<string, number> = {};
 export const POINTS: Point[] = GR.split("\n").map((l, i) => {

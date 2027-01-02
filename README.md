@@ -7,7 +7,7 @@ A study app for the road from N4 to N1. It covers grammar lessons, spaced-repeti
 ## What's in it
 
 - **Today**: one checklist for Anki, WaniKani, grammar reviews, new grammar and speaking, plus a streak and a daily XP goal.
-- **Learn**: a path through 368 grammar points (N5 review, N4, N3, keigo, N2, N1), every one with a built-in lesson. Each lesson has an explanation, the form and examples you can play, then a short check. There's a daily limit on new points (3 by default).
+- **Learn**: a path through 434 points: N5 review, N4, N3, keigo, N2 and N1 grammar, plus "Kind words" (sounding warm, not just polite) and "Poetic" (season words, euphemisms and sayings), every one with a built-in lesson. Each lesson has an explanation, the form and examples you can play, then a short check. There's a daily limit on new points (3 by default).
 - **Review**: FSRS scheduling with Hard / Good / Easy, and the next interval shown on each button.
   - A missed card comes back a few cards later in the same session, then again 10 minutes later.
   - One-letter slips count as right.

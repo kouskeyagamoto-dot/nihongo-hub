@@ -98,5 +98,36 @@ export const SCENES: Scene[] = [
       st("確かに そうでしたね。では、どう 進めれば いいと お考えですか。", "たしかにそうでしたね。では、どうすすめればいいとおかんがえですか。", "That's true. So how do you think we should go about it?", "Taking last time into account, suggest starting small.", ["前回の反省を踏まえて、まずは小さく始めてはいかがでしょうか。", "前回の結果を踏まえ、一部の店舗から始めるのがいいと思います。"], ["踏まえ"]),
       st("いいですね。では、来週までに 案を まとめて いただけますか。", "いいですね。では、らいしゅうまでにあんをまとめていただけますか。", "Good idea. Could you put together a proposal by next week?", "Accept, and say you'll share it as soon as it's ready.", ["承知しました。まとまり次第、共有いたします。", "承知いたしました。でき次第、お送りします。"], ["次第"]),
     ] },
+  { id: "comfort", icon: "🫂", title: "A friend had a bad day", where: "On the phone", level: "Kind words",
+    role: "the learner's close friend, who made a mistake at work today and feels down. Speak casually and respond to how kind and natural the learner sounds.",
+    steps: [
+      st("はあ、今日 仕事で 大きな ミスしちゃった。", "はあ、きょうしごとでおおきなミスしちゃった。", "Ugh, I made a big mistake at work today.", "Don't give advice yet. Say that must have been hard.", ["そっか、それは大変だったね。", "そうだったんだ。それはつらかったね。"], ["大変だった", "つらかった"]),
+      st("みんなに 迷惑 かけちゃって、落ち込んでる。", "みんなにめいわくかけちゃって、おちこんでる。", "I caused everyone trouble and I feel awful.", "Tell them not to push themselves, and to rest today.", ["無理しないで、今日はゆっくり休んでね。", "今日は無理しないでね。ゆっくり休んで。"], ["無理しないで", "休んで"]),
+      st("ありがとう。話したら、少し 楽に なった。", "ありがとう。はなしたら、すこしらくになった。", "Thanks. I feel a bit better for talking about it.", "Say you're always there to listen.", ["よかった。いつでも話聞くからね。", "いつでも話を聞くよ。"], ["聞く"]),
+      st("うん。明日、みんなに 謝って くるね。", "うん。あした、みんなにあやまってくるね。", "Yeah. I'll go and apologise to everyone tomorrow.", "Say you're rooting for them.", ["うん、応援してるよ。", "そっか。応援してるからね。"], ["応援"]),
+    ] },
+  { id: "decline", icon: "🍻", title: "Saying no kindly", where: "Invited by a coworker", level: "Kind words",
+    role: "a friendly coworker inviting the learner for a drink on Friday. Polite but relaxed.",
+    steps: [
+      st("今度の 金曜、みんなで 飲みに 行くんですけど、一緒に どうですか。", "こんどのきんよう、みんなでのみにいくんですけど、いっしょにどうですか。", "We're all going for a drink this Friday. Would you like to come?", "Thank them for asking, then say you have plans that day.", ["誘ってくれてありがとうございます。でも、その日は予定があるんです。", "ありがとうございます。行きたいんですけど、金曜は予定があって。"], ["予定"]),
+      st("そうですか、残念です。", "そうですか、ざんねんです。", "Oh, that's a shame.", "Ask them to invite you again.", ["すみません。また誘ってください。", "また今度、誘ってくださいね。"], ["誘って"]),
+      st("もちろんです。来週の 金曜は どうですか。", "もちろんです。らいしゅうのきんようはどうですか。", "Of course. How about next Friday?", "Say next week is fine and you're looking forward to it.", ["来週なら大丈夫です。楽しみにしています。", "来週の金曜なら行けます。楽しみです。"], ["楽しみ"]),
+      st("よかった！じゃあ、お店が 決まったら 連絡しますね。", "よかった！じゃあ、おみせがきまったられんらくしますね。", "Great! I'll message you once we've picked a place.", "Thank them and say that's a help.", ["ありがとうございます。助かります。", "助かります。よろしくお願いします。"], ["助かります"]),
+    ] },
+  { id: "feedback", icon: "🌱", title: "Giving kind feedback", where: "A newer coworker's slides", level: "Kind words",
+    role: "a newer coworker who asked the learner to look over their presentation slides and is a little nervous. Polite.",
+    steps: [
+      st("すみません、発表の 資料、見て いただけましたか。", "すみません、はっぴょうのしりょう、みていただけましたか。", "Excuse me, did you get a chance to look at my slides?", "Start with what's good: they were very easy to follow.", ["見ました。とても分かりやすかったです。", "はい、すごく分かりやすかったですよ。"], ["分かりやす"]),
+      st("本当ですか。よかったです。直した ほうが いい ところは ありますか。", "ほんとうですか。よかったです。なおしたほうがいいところはありますか。", "Really? I'm relieved. Is there anything I should fix?", "Say it'd be even better with an example.", ["例があると、もっとよくなると思います。", "例が一つあると、もっとよくなると思いますよ。"], ["もっと"]),
+      st("なるほど。今日中に 直した ほうが いいですか。", "なるほど。きょうじゅうになおしたほうがいいですか。", "I see. Should I fix it by the end of today?", "Tell them there's no rush.", ["急がなくて大丈夫ですよ。", "いえ、急がなくても大丈夫です。"], ["急がなく"]),
+      st("ありがとうございます。やって みます。", "ありがとうございます。やってみます。", "Thank you. I'll give it a try.", "Offer help if there's anything you can do.", ["何か手伝えることがあれば、いつでも言ってくださいね。", "何かできることがあれば、言ってください。"], ["あれば"]),
+    ] },
+  { id: "leave", icon: "🌙", title: "Leaving gracefully", where: "After dinner at a friend's family home", level: "Poetic",
+    role: "the warm, slightly old-fashioned mother of the learner's friend, seeing the learner off after dinner. Polite and kind.",
+    steps: [
+      st("あら、もう お帰りですか。ゆっくりして いって ください。", "あら、もうおかえりですか。ゆっくりしていってください。", "Oh, are you leaving already? Please stay a while.", "Say you're sorry to go, but you should take your leave.", ["名残惜しいですが、そろそろおいとまします。", "名残惜しいですが、そろそろ失礼します。"], ["おいとま", "失礼"]),
+      st("今日は 来て くれて うれしかったです。", "きょうはきてくれてうれしかったです。", "It made us so happy that you came today.", "Say everyone's warmth sank into your heart.", ["こちらこそ。皆さんの温かさが心に染みました。", "皆さんの温かさが心に染みました。ありがとうございます。"], ["染み", "沁み"]),
+      st("外は 月が きれいですよ。気を つけて 帰って くださいね。", "そとはつきがきれいですよ。きをつけてかえってくださいね。", "The moon is lovely outside. Get home safely.", "Say you'll walk home, enjoying what lingers of the evening.", ["本当ですね。余韻を楽しみながら、歩いて帰ります。", "余韻に浸りながら、歩いて帰ります。おやすみなさい。"], ["余韻"]),
+    ] },
 ];
 export const SCENE_BY_ID = Object.fromEntries(SCENES.map(s => [s.id, s]));
