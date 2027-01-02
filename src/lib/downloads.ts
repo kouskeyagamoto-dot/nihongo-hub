@@ -7,7 +7,8 @@ import { parseTranscript } from "./subs";
 import { sfx } from "./sound";
 import { toast } from "../ui";
 import { hasAI } from "./ai";
-import { runQueue } from "./auto";
+import { runQueue, runMT } from "./auto";
+import { mtReady } from "./mt";
 
 // Downloads run in the Android app (yt-dlp in a foreground service, so they carry on while you're in YouTube).
 // One job per lesson, with the lesson id as the job id. When a job finishes, the file is copied into this app's
@@ -28,9 +29,9 @@ export function useJobs(): Map<string, Job> {
 
 /** Plain-language reasons for the usual yt-dlp failures. */
 export function dlError(msg = ""): string {
+  if (/confirm your age|age.?restricted|inappropriate/i.test(msg)) return "YouTube only shows this video to signed-in adults, so it can't be downloaded.";
   if (/not a bot|sign in to confirm|429|too many requests/i.test(msg)) return "YouTube asked to check you're not a bot. Try again later, or from another network (Wi-Fi ↔ mobile data).";
   if (/private video|members-only|join this channel/i.test(msg)) return "This video is private or members-only.";
-  if (/age|inappropriate/i.test(msg)) return "YouTube only shows this video to signed-in adults, so it can't be downloaded.";
   if (/unavailable|removed|does not exist|404/i.test(msg)) return "This video isn't available.";
   if (/live event|premieres|is live/i.test(msg)) return "Live streams and premieres can be downloaded once they've finished.";
   if (/no space|enospc/i.test(msg)) return "Not enough storage on the phone.";
@@ -84,8 +85,10 @@ async function ingest(d: Done) {
     let added = false;
     if (!have.length && st) { const ls = parseTranscript(st.text); if (ls.length) { await saveLines(d.job, ls); added = true; } }
     if (added && S.settings.autoAI && hasAI()) p.pendingAI = true; // translate the new transcript too, if that's your default
+    else if (added && S.settings.autoMT && mtReady()) p.pendingMT = true;
     update(d.job, p);
     if (p.pendingAI) runQueue();
+    if (p.pendingMT) runMT();
     call("release", { file: d.file }).catch(() => {});
     live.delete(d.job); emit();
     sfx.done();

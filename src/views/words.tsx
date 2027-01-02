@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { S } from "../lib/store";
-import { furigana, readingOf, senses, posLabel, type Tok } from "../lib/dict";
+import { furigana, readingIn, senses, posLabel, type Tok } from "../lib/dict";
 import { statusOf, setStatus, mineWord, KNOWN, IGNORED, isLingq } from "../lib/words";
 import { Listen, toast } from "../ui";
 import { sfx } from "../lib/sound";
@@ -27,7 +27,7 @@ export function WordCard({ tok, sentence, onClose, onNext }: { tok: Tok; sentenc
   const [busy, setBusy] = useState(false);
   const h = tok.hit, e = h?.e;
   const base = h?.base || tok.s;
-  const reading = e ? readingOf(e) : "";
+  const reading = h ? readingIn(h) : "";
   const gl = e ? senses(e) : [];
   const st = statusOf(tok.key);
   const meaning = gl[0]?.split("; ").slice(0, 2).join("; ") || "";

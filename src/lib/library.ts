@@ -19,6 +19,8 @@ export interface LessonMeta {
   newPct?: number; words?: number;               // share of new words, total words (filled on first open)
   level?: string; analysis?: Analysis; hasEn?: boolean;
   pendingAI?: boolean;                           // translate and analyze with Claude once online
+  pendingMT?: boolean;                           // translate every line with the offline translator
+  trAt?: number;                                 // when a translation last finished in the background
   dl?: "running" | "failed"; dlErr?: string;     // downloading the video for offline (Android app)
 }
 
@@ -26,16 +28,17 @@ let lib: LessonMeta[] | null = null;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach(f => f());
 
-export async function loadLib(): Promise<LessonMeta[]> {
-  if (lib) return lib;
+let loading: Promise<LessonMeta[]> | null = null;
+/** One load, however many screens ask at once; a second copy would undo changes made to the first. */
+export const loadLib = (): Promise<LessonMeta[]> => (lib ? Promise.resolve(lib) : (loading ||= readLib()));
+async function readLib(): Promise<LessonMeta[]> {
   const saved = (await get<LessonMeta[]>("lib")) || [];
   // Built-in stories appear once, and keep their progress once opened.
   const have = new Set(saved.map(l => l.id));
   for (const s of STORIES) if (!have.has(s.id)) saved.push({ id: s.id, kind: "story", title: s.title, created: 0, n: s.lines.length, level: s.level, hasEn: true });
-  lib = saved;
-  return lib;
+  return (lib = saved);
 }
-const save = () => { if (lib) set("lib", lib); emit(); };
+const save = () => { if (lib) set("lib", lib).catch(() => dispatchEvent(new Event("save-failed"))); emit(); };
 
 export function useLib(): LessonMeta[] {
   const [, tick] = useState(0);
@@ -63,6 +66,14 @@ export async function saveLines(id: string, lines: Line[]) {
   if (STORIES.some(s => s.id === id)) return;
   await set("lesson:" + id, lines);
   update(id, { hasEn: lines.some(l => !!l.en), n: lines.length, timed: lines.some(l => l.t != null) });
+}
+/** Swap the transcript. Lines that are the same keep their English; the old overview and place in the text no longer fit, so they go. */
+export async function replaceLines(id: string, lines: Line[]): Promise<Line[]> {
+  const had = new Map((await linesOf(id)).filter(l => l.en).map(l => [l.jp, l]));
+  const ls = lines.map(l => { const o = had.get(l.jp); return o && !l.en ? { ...l, en: o.en, mt: o.mt } : l; });
+  await saveLines(id, ls);
+  update(id, { analysis: undefined, pos: undefined, readTo: Math.min(metaOf(id)?.readTo || 0, ls.length) });
+  return ls;
 }
 export const mediaOf = (id: string) => get<Blob>("media:" + id);
 /** Keep a video or audio file with a lesson (e.g. a YouTube lesson), so it plays offline. Progress is kept. */
@@ -121,7 +132,7 @@ export async function restoreLessons(items: { meta: LessonMeta; lines?: Line[] }
     if (!it || typeof it !== "object" || !it.meta || typeof it.meta.id !== "string" || !/^[\w-]{1,64}$/.test(it.meta.id) || !["yt", "media", "text", "story"].includes(it.meta.kind)) continue;
     const meta: LessonMeta = { ...it.meta, title: String(it.meta.title || "Lesson").slice(0, 200), yt: typeof it.meta.yt === "string" && /^[\w-]{11}$/.test(it.meta.yt) ? it.meta.yt : undefined, dl: undefined, dlErr: undefined };
     const lines = Array.isArray(it.lines) ? it.lines.filter((l: any) => l && typeof l.jp === "string").slice(0, 20000)
-      .map((l: any) => ({ jp: l.jp.slice(0, 2000), en: typeof l.en === "string" ? l.en.slice(0, 2000) : undefined, t: Number.isFinite(l.t) ? l.t : undefined, e: Number.isFinite(l.e) ? l.e : undefined })) : undefined;
+      .map((l: any) => ({ jp: l.jp.slice(0, 2000), en: typeof l.en === "string" ? l.en.slice(0, 2000) : undefined, mt: l.mt === true && typeof l.en === "string" ? true : undefined, t: Number.isFinite(l.t) ? l.t : undefined, e: Number.isFinite(l.e) ? l.e : undefined })) : undefined;
     const i = lib!.findIndex(x => x.id === meta.id);
     if (i >= 0) { if (meta.kind === "story" && !lib![i].opened) lib![i] = { ...lib![i], ...meta }; continue; }
     if (meta.kind === "story" || !lines) continue;

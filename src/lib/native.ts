@@ -46,6 +46,18 @@ export const hello = () => (port ? call<NativeInfo>("hello").then(i => (info = i
 
 /** Save a text file through Android's save dialog. */
 export const saveFile = (name: string, mime: string, text: string) => call<{ saved: boolean }>("saveFile", { name, mime, text });
+/** Hand a text file to the person: Android's save dialog, the share sheet on a phone (Files, iCloud Drive, Anki), or a download. */
+export async function giveFile(name: string, mime: string, body: string): Promise<"saved" | "cancelled" | "downloaded"> {
+  if (isNative) return (await saveFile(name, mime, body)).saved ? "saved" : "cancelled";
+  const file = new File([body], name, { type: mime });
+  if (navigator.canShare?.({ files: [file] }) && matchMedia("(pointer: coarse)").matches) {
+    try { await navigator.share({ files: [file], title: name }); return "saved"; }
+    catch (e: any) { if (e?.name === "AbortError") return "cancelled"; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  return "downloaded";
+}
 export const clipboardText = () => call<{ text: string }>("clipboard").then(r => r.text || "");
 /** Where the app serves files it downloaded (same origin as the page, so fetch() can read them). */
 export const fileUrl = (name: string) => location.origin + "/dl/" + encodeURIComponent(name);

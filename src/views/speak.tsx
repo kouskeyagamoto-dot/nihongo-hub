@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { SCENES, SCENE_BY_ID, type Scene } from "../data/scenes";
 import { S, commit, bump, uid, useStore } from "../lib/store";
-import { say } from "../lib/voice";
+import { say, canListen } from "../lib/voice";
 import { simil, norm } from "../lib/jp";
 import { sfx } from "../lib/sound";
 import { hasAI, roleplay, type RpTurn } from "../lib/ai";
@@ -145,7 +145,7 @@ function FreeChat({ scene, onExit }: { scene: Scene; onExit: () => void }) {
       setLines([...fixed, { who: "them", jp: r.reply, kana: r.kana, en: r.en }]);
       toastSay(r.reply);
       if (r.done) { setDone(true); save([...fixed, { who: "them", jp: r.reply }]); }
-    } catch (e) { toast((e as Error).message); }
+    } catch (e) { toast((e as Error).message); setLines(lines); setVal(said); } // nothing you said is lost
     setBusy(false);
   };
   // The reply arrives after the tap, so iOS may block auto-play; the bubble's play button always works.
@@ -181,6 +181,7 @@ function FreeChat({ scene, onExit }: { scene: Scene; onExit: () => void }) {
   );
 }
 
+const mean = (a: number[]) => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
 /** Listen, then repeat. Uses example sentences from points you've learned. */
 function Shadowing() {
   const pool = () => {
@@ -191,19 +192,26 @@ function Shadowing() {
   };
   const [set, setSet] = useState(pool);
   const [k, setK] = useState(0);
-  const [scores, setScores] = useState<number[]>([]);
+  const [scores, setScores] = useState<(number | null)[]>([]); // null: said aloud without the microphone
   const [heard, setHeard] = useState("");
   const e = set[k];
   if (!e) {
-    const avg = Math.round(scores.reduce((a, b) => a + b, 0) / Math.max(1, scores.length));
-    return <div class="card center"><h3>Shadowing done</h3><p class="big-num">{avg}%</p><p class="muted">Average match across {scores.length} sentences.</p><button class="btn" onClick={() => { setSet(pool()); setK(0); setScores([]); setHeard(""); }}>New set</button></div>;
+    const sc = scores.filter(x => x != null);
+    return <div class="card center"><h3>Shadowing done</h3>{sc.length ? <><p class="big-num">{mean(sc)}%</p><p class="muted">Average match across {sc.length} sentence{sc.length > 1 ? "s" : ""}.</p></> : <p class="muted">{scores.length} sentences said aloud.</p>}<button class="btn" onClick={() => { setSet(pool()); setK(0); setScores([]); setHeard(""); }}>New set</button></div>;
   }
   const got = (t: string) => {
     setHeard(t);
     const s = Math.round(100 * Math.max(simil(t, e.jp), simil(t, e.kana)));
     setScores(sc => [...sc, s]);
     if (s >= 80) sfx.right(scores.length + 1); else if (s >= 55) sfx.near(); else sfx.wrong();
-    if (k === set.length - 1) { bump({ speak: 1, xp: 8 }); commit(s2 => { s2.talks = [{ id: uid(), at: Date.now(), kind: "shadow" as const, title: "Shadowing", score: Math.round(([...scores, s].reduce((a, b) => a + b, 0)) / set.length) }, ...s2.talks].slice(0, 300); }); }
+  };
+  /** On to the next sentence. The session is counted once, when you leave the last one, so retries don't add up. */
+  const next = (all: (number | null)[]) => {
+    setScores(all); setHeard(""); setK(k + 1);
+    if (k < set.length - 1) { sfx.flip(); return; }
+    const sc = all.filter(x => x != null);
+    sfx.done(); bump({ speak: 1, xp: 8 });
+    commit(s => { s.talks = [{ id: uid(), at: Date.now(), kind: "shadow" as const, title: sc.length ? "Shadowing" : "Shadowing (no mic)", score: sc.length ? mean(sc) : -1 }, ...s.talks].slice(0, 300); });
   };
   const last = scores.length > k ? scores[k] : null;
   return (
@@ -213,11 +221,14 @@ function Shadowing() {
       <div class="ex-kana" lang="ja">{e.kana}</div>
       <div class="muted small">{e.en}</div>
       <div class="ex-act center"><Listen text={e.jp} label="Listen" /><Listen text={e.jp} slow label="Slow" /></div>
-      {last === null ? <Mic onResult={got} /> : (
+      {last === null ? <>
+        {canListen() ? <Mic onResult={got} /> : <p class="muted small center">No speech input here, so listen, repeat out loud, and move on when it feels right.</p>}
+        <div class="row center"><button class={"btn sm" + (canListen() ? " ghost" : "")} onClick={() => next([...scores, null])}>I said it, next</button></div>
+      </> : (
         <div class="center">
           <div class={"score " + (last >= 80 ? "right" : last >= 55 ? "typo" : "wrong")}>{last}%</div>
           <div class="small muted" lang="ja">「{heard}」</div>
-          <div class="row center"><button class="btn ghost sm" onClick={() => { setScores(sc => sc.slice(0, -1)); setHeard(""); }}>Retry</button><button class="btn sm" onClick={() => { setK(k + 1); setHeard(""); sfx.flip(); }}>Next</button></div>
+          <div class="row center"><button class="btn ghost sm" onClick={() => { setScores(sc => sc.slice(0, -1)); setHeard(""); }}>Retry</button><button class="btn sm" onClick={() => next(scores)}>Next</button></div>
         </div>
       )}
     </div>

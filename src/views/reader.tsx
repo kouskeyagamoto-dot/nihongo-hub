@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { memo } from "preact/compat";
 import { S, commit, bump, useStore } from "../lib/store";
 import { loadDict, tokenize, type Tok } from "../lib/dict";
-import { linesOf, saveLines, mediaOf, metaOf, update, loadLib, startTimer, removeLesson, useLib, attachMedia, type LessonMeta } from "../lib/library";
+import { linesOf, saveLines, replaceLines, mediaOf, metaOf, update, loadLib, startTimer, removeLesson, useLib, attachMedia, type LessonMeta } from "../lib/library";
 import { isNative } from "../lib/native";
 import { useJobs, startDownload, cancelDownload } from "../lib/downloads";
-import { analyzeLesson, LONG, requestsFor } from "../lib/auto";
+import { analyzeLesson, LONG, requestsFor, runMT, stopMT, mtProgress } from "../lib/auto";
+import { useMT } from "../lib/mt";
+import { ROUGH } from "./mt";
 import { LineSheet } from "./line";
-import { parseTranscript, fmtTime, type Line } from "../lib/subs";
+import { parseTranscript, readText, fmtTime, type Line } from "../lib/subs";
 import { markKnown, statusOf, isLingq, undoBulk } from "../lib/words";
 import { wordStats, spotGrammar } from "../lib/analyze";
 import { tutor, hasAI } from "../lib/ai";
@@ -31,7 +33,7 @@ const LineRow = memo(function LineRow({ i, line, toks, on, showEn, furi, words: 
       <button class="ts" onClick={e => { e.stopPropagation(); onPlay(i); }} aria-label="Play line">{line.t != null ? fmtTime(line.t) : "▶"}</button>
       <div class="ln-b">
         <p class="ln-jp" lang="ja">{toks ? <Tokens toks={toks} furi={furi} onTap={t => onTap(t, i)} /> : line.jp}</p>
-        {line.en && (showEn || en) && <p class="ln-en">{line.en}</p>}
+        {line.en && (showEn || en) && <p class="ln-en">{line.mt && <i class="rough" title={ROUGH}>rough</i>}{line.en}</p>}
       </div>
       <div class="ln-side">
         {line.en && !showEn && <button class="ln-tr" onClick={e => { e.stopPropagation(); setEn(!en); }} aria-label="Translation">訳</button>}
@@ -79,6 +81,7 @@ export function Reader({ id, back }: { id: string; back: () => void }) {
     })();
     return () => { dead = true; };
   }, [id]);
+  const jpKey = useMemo(() => lines?.map(l => l.jp).join("\n"), [lines]); // a new translation alone doesn't need the words split again
   useEffect(() => {
     if (!lines) return;
     let dead = false;
@@ -92,7 +95,7 @@ export function Reader({ id, back }: { id: string; back: () => void }) {
       update(id, { newPct: ws.newPct, words: ws.words });
     })().catch(e => toast("Dictionary didn't load: " + e.message));
     return () => { dead = true; };
-  }, [lines]);
+  }, [jpKey]);
 
   // A download that finished while you're here: switch to the offline copy, and pick up its subtitles.
   const jobs = useJobs(), job = jobs.get(id);
@@ -106,8 +109,8 @@ export function Reader({ id, back }: { id: string; back: () => void }) {
   const attach = async (f?: File) => { if (!f) return; await attachMedia(id, f, f.name); setMeta(metaOf(id)); setBlob(f); sfx.done(); toast("Saved with the lesson. It now plays offline."); };
 
   // A translation that finished in the background (queued while offline) shows up without reopening the lesson.
-  const aiAt = libNow.find(l => l.id === id)?.analysis?.at;
-  useEffect(() => { if (aiAt && lines && !lines.some(l => l.en)) linesOf(id).then(ls => { linesRef.current = ls; setLines(ls); setMeta(metaOf(id)); }); }, [aiAt]);
+  const trAt = libMeta?.trAt, trSeen = useRef(metaOf(id)?.trAt);
+  useEffect(() => { if (trAt && lines && trAt !== trSeen.current) { trSeen.current = trAt; linesOf(id).then(ls => { linesRef.current = ls; setLines(ls); setMeta(metaOf(id)); }); } }, [trAt, !lines]);
 
   // Reading/listening time, and words read when you leave.
   useEffect(() => startTimer(() => !!media?.playing() || sayState === "speaking"), [media]);
@@ -156,12 +159,17 @@ export function Reader({ id, back }: { id: string; back: () => void }) {
   }, [media, timed]);
 
   // Reading text lessons aloud, one line after another.
-  useEffect(() => onSay(s => {
-    if (s !== "idle" || !autoRef.current) return;
-    const n = activeRef.current + 1;
-    if (n < linesRef.current.length) setTimeout(() => { if (autoRef.current) speakLine(n); }, 350); else setAuto(false);
-  }), []);
-  const speakLine = (i: number) => { setActive(i); if (i > seen.current) seen.current = i; follow(i); say(linesRef.current[i].jp); };
+  const gap = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const off = onSay((s, failed) => {
+      if (s !== "idle" || !autoRef.current) return;
+      if (failed) { setAuto(false); toast("No Japanese voice started. See Settings → Voice."); return; }
+      const n = activeRef.current + 1;
+      if (n < linesRef.current.length) { clearTimeout(gap.current); gap.current = window.setTimeout(() => { if (autoRef.current) speakLine(n); }, 350); } else setAuto(false);
+    });
+    return () => { off(); clearTimeout(gap.current); };
+  }, []);
+  const speakLine = (i: number) => { clearTimeout(gap.current); setActive(i); if (i > seen.current) seen.current = i; follow(i); say(linesRef.current[i].jp); };
 
   const play = (i: number) => {
     sfx.tap();
@@ -273,7 +281,7 @@ export function Reader({ id, back }: { id: string; back: () => void }) {
       )}
 
       {more >= 0 && toks?.[more] && <LineSheet line={lines[more]} toks={toks[more]} all={lines} index={more} onClose={() => setMore(-1)} onTap={t => setPop({ t, i: more })}
-        onEn={async en => { const ls = lines.map((l, k) => (k === more ? { ...l, en } : l)); linesRef.current = ls; setLines(ls); await saveLines(id, ls); }} />}
+        onEn={async (en, mt) => { const ls = lines.map((l, k) => (k === more ? { ...l, en, mt: mt || undefined } : l)); linesRef.current = ls; setLines(ls); await saveLines(id, ls); }} />}
       {pop && <WordCard tok={pop.t} sentence={lines[pop.i]?.jp || ""} onClose={() => setPop(null)} onNext={nextNew(pop.t, pop.i) ? goNext : undefined} />}
       {panel === "view" && <ViewSheet onClose={() => setPanel("")} />}
       {panel === "finish" && toks && <FinishSheet id={id} toks={toks} onClose={() => setPanel("")} back={back} />}
@@ -329,7 +337,7 @@ function FinishSheet({ id, toks, onClose, back }: { id: string; toks: Tok[][]; o
       </div>
       {ws.newU > 0 ? <>
         <p>You didn't look up <b>{ws.newU}</b> blue words. If you understood them, mark them known so your count stays accurate.</p>
-        <div class="chips">{ws.freq.slice(0, 24).map(([k]) => <span class="chip" lang="ja">{k}</span>)}{ws.freq.length > 24 && <span class="chip">+{ws.freq.length - 24}</span>}</div>
+        <div class="chips">{ws.freq.slice(0, 24).map(([k, , t]) => <span class="chip" lang="ja">{t.hit?.base || k}</span>)}{ws.freq.length > 24 && <span class="chip">+{ws.freq.length - 24}</span>}</div>
         <div class="col">
           <button class="btn" onClick={() => finish(true)}>Mark {ws.newU} as known and finish</button>
           <button class="btn ghost" onClick={() => finish(false)}>Finish, keep them blue</button>
@@ -341,12 +349,12 @@ function FinishSheet({ id, toks, onClose, back }: { id: string; toks: Tok[][]; o
 
 function AddTranscript({ id, onDone }: { id: string; onDone: (ls: Line[]) => void }) {
   const [txt, setTxt] = useState("");
-  const save = async () => { const ls = parseTranscript(txt); if (!ls.length) { toast("Nothing to add."); return; } await saveLines(id, ls); onDone(ls); sfx.right(1); toast(`Added ${ls.length} lines.`); };
-  const file = async (f?: File) => { if (f) setTxt(await f.text()); };
+  const save = async () => { const ls = parseTranscript(txt); if (!ls.length) { toast("Nothing to add."); return; } onDone(await replaceLines(id, ls)); sfx.right(1); toast(`Added ${ls.length} lines.`); };
+  const file = async (f?: File) => { if (f) setTxt(await readText(f)); };
   return (
     <div class="card" onClick={e => e.stopPropagation()}>
       <b>Add the transcript</b>
-      <p class="muted small">Paste the video's Japanese transcript (on YouTube: ⋯ under the video → Show transcript, then select and copy), or load a .srt / .vtt subtitle file.</p>
+      <p class="muted small">Paste the video's Japanese transcript (on YouTube on a computer: open the description under the video → Show transcript, then select and copy), or load a .srt, .vtt or .ass subtitle file.</p>
       <textarea class="paste" rows={6} lang="ja" value={txt} onInput={e => setTxt((e.target as HTMLTextAreaElement).value)} placeholder="0:00 こんにちは…" />
       <div class="row"><label class="btn sm ghost filebtn">Load file<input type="file" accept=".srt,.vtt,.txt,.ass" onChange={e => file((e.target as HTMLInputElement).files?.[0])} /></label><button class="btn sm" disabled={!txt.trim()} onClick={save}>Add</button></div>
     </div>
@@ -358,6 +366,7 @@ function InfoSheet({ meta, lines, toks, onClose, jump, onLines, onTap, back, ref
 }) {
   useStore();
   const [busy, setBusy] = useState(""), [gp, setGp] = useState(""), [edit, setEdit] = useState(false), [title, setTitle] = useState(meta.title);
+  const mt = useMT(), prog = mtProgress.get(meta.id), blank = lines.filter(l => !l.en).length;
   const ws = toks ? wordStats(toks) : null;
   const spotted = useMemo(() => spotGrammar(lines.map(l => l.jp)), [lines]);
   const ai = meta.analysis;
@@ -390,12 +399,17 @@ function InfoSheet({ meta, lines, toks, onClose, jump, onLines, onTap, back, ref
       </div>}
 
       {hasAI() ? (
-        <button class="btn ghost" disabled={!!busy || !!meta.pendingAI} onClick={() => run()}>{busy || (meta.pendingAI ? "Waiting for internet to translate…" : ai ? "Analyze again with Claude" : meta.hasEn ? "Summary and key grammar (Claude)" : "Translate every line and analyze (Claude)")}</button>
-      ) : <p class="tip">Add your Claude key in Settings to translate every line, get a summary and a difficulty level. The word stats and grammar below work offline.</p>}
+        <button class="btn ghost" disabled={!!busy || !!meta.pendingAI} onClick={() => run()}>{busy || (meta.pendingAI ? "Waiting for internet to translate…" : ai ? "Analyze again with Claude" : lines.some(l => l.mt) ? "Better translation and key grammar (Claude)" : meta.hasEn ? "Summary and key grammar (Claude)" : "Translate every line and analyze (Claude)")}</button>
+      ) : <p class="tip">Add your Claude key in Settings to get a natural translation of every line, a summary and a difficulty level. The word stats and grammar below work offline.</p>}
+      {blank > 0 && (mt.ready
+        ? prog || meta.pendingMT ? <div class="offbar"><span class="small">Translating offline{prog ? ` ${prog.done}/${prog.total}` : "…"}</span><div class="mini"><i style={{ width: (prog ? prog.done / Math.max(1, prog.total) : 0) * 100 + "%" }} /></div><button class="link" onClick={() => { stopMT(meta.id); refresh(); }}>Stop</button></div>
+          : <button class="btn ghost" onClick={() => { sfx.tap(); update(meta.id, { pendingMT: true }); refresh(); runMT(); }}>Translate {blank === lines.length ? "every line" : blank + " lines"} offline (rough)</button>
+        : <p class="muted small">No internet or key? <a href="#settings">Download the offline translator</a> for a rough translation made on this device.</p>)}
+      {lines.some(l => l.mt) && <p class="muted small">{ROUGH}</p>}
 
       {ws && ws.freq.length > 0 && <>
         <h3>Most frequent new words</h3>
-        <div class="chips">{ws.freq.slice(0, 30).map(([k, n, t]) => <button class="chipbtn w s0" lang="ja" onClick={() => onTap(t)}>{k} <small>×{n}</small></button>)}</div>
+        <div class="chips">{ws.freq.slice(0, 30).map(([k, n, t]) => <button class="chipbtn w s0" lang="ja" onClick={() => onTap(t)}>{t.hit?.base || k} <small>×{n}</small></button>)}</div>
       </>}
       {ai?.vocab?.length ? <>
         <h3>Key vocabulary</h3>
@@ -411,7 +425,7 @@ function InfoSheet({ meta, lines, toks, onClose, jump, onLines, onTap, back, ref
       ))}</div> : <p class="muted small">No grammar points from your course spotted.</p>}
       {!ai && grammar.length > 0 && <p class="muted small">Found by matching patterns, so a few may be false hits.</p>}
 
-      <details><summary>Replace transcript</summary><AddTranscript id={meta.id} onDone={ls => { onLines(ls); onClose(); }} /></details>
+      {meta.kind !== "story" && <details><summary>Replace transcript</summary><AddTranscript id={meta.id} onDone={ls => { onLines(ls); refresh(); onClose(); }} /></details>}
       {meta.kind !== "story" && <button class="link bad" onClick={del}>Delete lesson</button>}
       {gp && <Sheet title="Grammar" onClose={() => setGp("")}><LessonBody id={gp} /></Sheet>}
     </Sheet>

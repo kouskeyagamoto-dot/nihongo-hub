@@ -31,6 +31,17 @@ export async function signIn(email: string) {
   const { error } = await c.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
   if (error) throw error;
 }
+/** Sign in here with what the email holds: the link, pasted instead of opened, or the code if the project's emails have one.
+ *  An opened link signs in the browser, which doesn't share that with a Home Screen or Android app. */
+export async function signInWith(email: string, pasted: string) {
+  const c = await client(); if (!c) throw new Error("Add your Supabase URL and key first.");
+  const link = pasted.match(/https?:\/\/\S+/)?.[0], q = link ? new URL(link).searchParams : null;
+  const hash = q?.get("token_hash") || q?.get("token"), code = pasted.replace(/\D/g, "");
+  if (link ? !hash : code.length < 6) throw new Error("Paste the whole sign-in link from the email, or type its code.");
+  const { error } = await c.auth.verifyOtp(hash ? { token_hash: hash, type: "email" } : { email: email.trim(), token: code, type: "email" });
+  if (error) throw new Error(/expired|invalid/i.test(error.message) ? "That link or code has been used already or is too old. Send a new one, and copy the link without opening or previewing it." : error.message);
+  status.signedIn = true; await syncNow();
+}
 export async function signOut() { const c = await client(); await c?.auth.signOut(); }
 
 let pending = false;
@@ -44,7 +55,7 @@ export async function syncNow() {
     const { data, error } = await c.from("hub_state").select("data").eq("user_id", u.user.id).maybeSingle();
     if (error) throw error;
     const merged = data?.data ? merge(S, data.data as State) : S;
-    if (merged !== S) replaceState(merged);
+    if (merged !== S) replaceState(merged, true);
     const up = await c.from("hub_state").upsert({ user_id: u.user.id, data: merged, updated_at: new Date().toISOString() });
     if (up.error) throw up.error;
     status.last = Date.now();
@@ -61,6 +72,8 @@ const newer = <T extends { upd: number }>(a: Record<string, T>, b: Record<string
   for (const [k, v] of Object.entries(b || {})) if (!out[k] || (v.upd || 0) > (out[k].upd || 0)) out[k] = v;
   return out;
 };
+/** When the settings were last changed by hand. A fresh install (all defaults) never wins over settings someone chose. */
+const setAt = (s: State) => s.setUpd ?? (JSON.stringify({ ...DEFAULT_SETTINGS, ...s.settings }) === JSON.stringify(DEFAULT_SETTINGS) ? 0 : s.upd || 0);
 export function merge(a: State, b: State): State {
   const log = { ...a.log };
   for (const [k, d] of Object.entries(b.log || {})) {
@@ -79,7 +92,7 @@ export function merge(a: State, b: State): State {
   return {
     ...b, ...a,
     words: newer(a.words || {}, b.words || {}),
-    settings: (b.upd || 0) > (a.upd || 0) ? { ...DEFAULT_SETTINGS, ...b.settings } : a.settings,
+    settings: setAt(b) > setAt(a) ? { ...DEFAULT_SETTINGS, ...b.settings } : a.settings, setUpd: Math.max(setAt(a), setAt(b)) || undefined,
     learned, log, talks: talks.slice(0, 300), stars,
     cards: newer<Card>(a.cards, b.cards), mine: newer<Mine>(a.mine, b.mine), notes: newer(a.notes, b.notes || {}),
     upd: Math.max(a.upd, b.upd || 0)

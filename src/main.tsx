@@ -8,6 +8,7 @@ import { initSync, scheduleSync } from "./lib/sync";
 import { startAuto } from "./lib/auto";
 import { isNative, hello, on } from "./lib/native";
 import { initDownloads } from "./lib/downloads";
+import { initMT } from "./lib/mt";
 import { toast } from "./ui";
 // Fonts ship with the app (no requests to Google): they work offline and nobody sees when you open the app.
 import "@fontsource/zen-kaku-gothic-new/400.css";
@@ -27,6 +28,7 @@ const openImport = (t: string) => { location.hash = "#read/import?" + new URLSea
 
 (async () => {
   await boot();
+  await initMT();
   if (isNative) { on("shared", (d: { text: string }) => openImport(d.text)); await hello(); }
   render(<App />, document.getElementById("app")!);
   onSave(scheduleSync);
@@ -63,4 +65,5 @@ const openImport = (t: string) => { location.hash = "#read/import?" + new URLSea
     addEventListener("vite:preloadError" as any, () => location.reload());
   }
   startAuto();
+  addEventListener("save-failed", () => toast("Couldn't save your progress: this device is out of storage. Free some space, then make a backup."));
 })();

@@ -131,7 +131,7 @@ e: 部長の{代わりに|かわりに}、私が参りました。|ぶちょう�
 n2-17
 x: Do something all the way, completely. きれない: can't finish it, or there are too many to.
 f: Verb ます-stem + きる ／ きれない
-u: 食べきれない, 数えきれない and 疲れきった are everyday words. 売り切れ ("sold out") is the same verb.
+u: 食べきれない, 数えきれない and 疲れきった are everyday words. 売り切れ ("sold out") is a close relative: it comes from 売り切れる.
 e: 一晩でその本を読み{きった}。|ひとばんでそのほんをよみきった。|I read that book all the way through in one night.
 e: こんなにたくさんは食べ{きれない}。|こんなにたくさんはたべきれない。|I can't eat this much.
 e: 食べ{きれない}ので、持ち帰ってもいいですか。|たべきれないので、もちかえってもいいですか。|I can't finish this. May I take it home?|At a restaurant
@@ -475,7 +475,7 @@ e: これは皆様のご支援の結果{にほかなりません}。|これは�
 n2-60
 x: Despite A, B (surprising or unexpected). Formal.
 f: Plain form ／ Noun + にもかかわらず (Noun ・ な-adj: no だ, or + である)
-u: お忙しいにもかかわらず and 悪天候にもかかわらず are set openers for thanking people who came.
+u: 悪天候にもかかわらず is a set opener for thanking people who came. お忙しいにもかかわらず is used the same way, though お忙しい中 is more usual.
 e: 雨{にもかかわらず}、たくさんの人が集まった。|あめにもかかわらず、たくさんのひとがあつまった。|Despite the rain, lots of people turned up.
 e: 一生懸命勉強した{にもかかわらず}、不合格だった。|いっしょうけんめいべんきょうしたにもかかわらず、ふごうかくだった。|Despite studying hard, I failed.
 e: お忙しい{にもかかわらず}、お越しいただきありがとうございます。|おいそがしいにもかかわらず、おこしいただきありがとうございます。|Thank you for coming despite your busy schedule.|Opening a seminar

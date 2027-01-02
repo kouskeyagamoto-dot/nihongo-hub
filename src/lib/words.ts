@@ -27,7 +27,7 @@ export function setStatus(key: string, s: number, extra: { m?: string; r?: strin
 }
 /** Mark many words known at once (finishing a lesson, or importing from WaniKani/Anki). */
 let lastBulk: { prev: [string, WordSt | undefined][]; known: number } | null = null;
-export function markKnown(keys: string[], opts: { onlyNew?: boolean; status?: number } = {}): number {
+export function markKnown(keys: string[], opts: { onlyNew?: boolean; status?: number; quiet?: boolean } = {}): number {
   const now = Date.now(); const s = opts.status ?? KNOWN;
   const prev: [string, WordSt | undefined][] = [];
   commit(st => {
@@ -41,9 +41,9 @@ export function markKnown(keys: string[], opts: { onlyNew?: boolean; status?: nu
     }
     st.words = w;
   });
-  const n = prev.length;
-  if (n && s === KNOWN) bump({ known: n, xp: Math.round(n / 5) });
-  lastBulk = n ? { prev, known: s === KNOWN ? n : 0 } : null;
+  const n = prev.length, counts = s === KNOWN && !opts.quiet; // words brought in from elsewhere aren't today's progress
+  if (n && counts) bump({ known: n, xp: Math.round(n / 5) });
+  lastBulk = n ? { prev, known: counts ? n : 0 } : null;
   return n;
 }
 /** Undo the last bulk change (finishing a lesson, an import). Words go back to exactly what they were. */
@@ -87,7 +87,7 @@ export async function importWaniKani(onProgress?: (msg: string) => void, since?:
     onProgress?.(`Reading words ${Math.min(i + 500, ids.length)}/${ids.length}…`);
   }
   const keys = await Promise.all(words.map(keyFor));
-  const n = markKnown(keys);
+  const n = markKnown(keys, { quiet: true });
   localStorage.setItem("wk-known-at", String(started)); // later syncs only ask for what changed since
   return n;
 }
@@ -107,13 +107,13 @@ export async function importAnki(deck: string, field: string, url: string): Prom
   };
   const mature = await read(q + " prop:ivl>=21");
   const young = await read(q + " -is:new prop:ivl<21");
-  return { known: markKnown(mature), learning: markKnown(young, { onlyNew: true, status: 2 }) };
+  return { known: markKnown(mature, { quiet: true }), learning: markKnown(young, { onlyNew: true, status: 2 }) };
 }
 
 /** One word per line (or separated by spaces/commas). */
 export async function importList(text: string): Promise<number> {
   const words = text.split(/[\n,、\s\t]+/).map(stripField).filter(Boolean);
-  return markKnown(await Promise.all(words.map(keyFor)));
+  return markKnown(await Promise.all(words.map(keyFor)), { quiet: true });
 }
 
 /** Save a word for Anki with its sentence. Skips words already in the mining list or in Anki. Returns a message for the user. */

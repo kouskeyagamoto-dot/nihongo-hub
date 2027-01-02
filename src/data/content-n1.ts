@@ -98,7 +98,7 @@ e: 前述の{ごとく}、結果は良好であった。|ぜんじゅつのご�
 
 n1-13
 x: Since, because. An old-fashioned, formal reason, often when apologising.
-f: Plain form ／ Noun + の + こととて
+f: Plain form ／ Noun + の ／ な-adj + な + こととて
 u: Very dated. Know it for reading and the exam. Use ので or もので in real apologies.
 e: 慣れぬ{こととて}、ご迷惑をおかけしました。|なれぬこととて、ごめいわくをおかけしました。|Being unused to it, I caused you trouble.
 e: 子どもの{こととて}、どうかお許しください。|こどものこととて、どうかおゆるしください。|They're only a child, so please forgive them.
@@ -291,7 +291,7 @@ e: うちのパソコン{ときたら}、すぐ固まるんだよ。|うちの�
 n1-37
 x: At a time when someone is in some state (busy, resting). Used when thanking or apologising for the imposition.
 f: Plain form ／ Noun + の ／ な-adj + な + ところ(を)
-u: Useful for real: お忙しいところ and お休みのところ open polite emails and calls. を is often dropped.
+u: Useful for real: お忙しいところ and お休みのところ open polite emails and calls. を is often dropped. For thanks, お忙しい中 is just as common.
 e: お忙しい{ところを}、ありがとうございます。|おいそがしいところを、ありがとうございます。|Thank you for taking the time when you're so busy.
 e: お休みの{ところを}、申し訳ありません。|おやすみのところを、もうしわけありません。|I'm sorry to disturb you while you're resting.
 e: お急ぎの{ところ}、すみません。|おいそぎのところ、すみません。|I'm sorry to stop you when you're in a hurry.|Street survey

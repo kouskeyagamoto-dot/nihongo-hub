@@ -211,7 +211,7 @@ e: {差し支えなければ|さしつかえなければ}、お電話番号も�
 kg-27
 x: Cushion phrase: sorry to bother you when you're busy. Common at the start of emails and requests.
 f: お忙しいところ恐縮ですが + request
-u: お忙しいところすみません works in speech and 恐縮ですが in email. Put it before the request, not after.
+u: お忙しいところすみません works in speech and 恐縮ですが in email. Put it before the request, not after. When you're only saying thank you, お忙しい中ありがとうございます is just as common.
 e: {お忙しいところ恐縮ですが|おいそがしいところきょうしゅくですが}、ご返信をお願いいたします。|おいそがしいところきょうしゅくですが、ごへんしんをおねがいいたします。|Sorry to bother you when you're busy, but I'd appreciate a reply.
 e: {お忙しいところ|おいそがしいところ}ありがとうございます。|おいそがしいところありがとうございます。|Thank you for taking time out of your busy schedule.
 e: {お忙しいところ|おいそがしいところ}すみません。今、少しよろしいですか。|おいそがしいところすみません。いま、すこしよろしいですか。|Sorry to bother you when you're busy. Do you have a moment?|Going to a coworker's desk

@@ -181,7 +181,7 @@ e: {虹の橋|にじのはし}の向こうで、元気に走っているとい�
 po-23
 x: "The moon is beautiful, isn't it?" Widely known as an indirect way to say "I love you".
 f: 月が綺麗ですね (also written きれい)
-u: The story that the novelist Natsume Soseki translated "I love you" this way has no known source before the 1970s. People still know it, so it can raise a smile. Often, though, it really is about the moon.
+u: The story that the novelist Natsume Soseki translated "I love you" this way has no known source before the 1970s, though books from 1958 and 1962 already make the same point without naming Soseki. People still know it, so it can raise a smile. Often, though, it really is about the moon.
 e: {月が綺麗|つきがきれい|月がきれい}ですね。|つきがきれいですね。|The moon is beautiful, isn't it?|Walking home together
 e: 見て、今夜は{月が綺麗|つきがきれい|月がきれい}だよ。|みて、こんやはつきがきれいだよ。|Look, the moon is beautiful tonight.|Message to someone special
 e: 「{月が綺麗ですね|つきがきれいですね|月がきれいですね}」って、告白のつもりだったの？|「つきがきれいですね」って、こくはくのつもりだったの？|When you said "the moon is beautiful", was that meant to be a confession?|Teasing a partner

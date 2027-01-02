@@ -30,7 +30,7 @@ export interface Settings {
   furigana: boolean; ankiDeck: string; ankiUrl: string;
   sbUrl: string; sbKey: string;
   readFuri: "new" | "all" | "off"; readEn: boolean; readSize: number; readFollow: boolean; readPause: boolean;
-  wkAuto: boolean; autoAI: boolean;
+  wkAuto: boolean; autoAI: boolean; autoMT: boolean; // autoMT: translate new imports with the offline translator, once it's downloaded
   dlQuality: "480" | "720" | "audio";   // Android app downloads
 }
 export interface State {
@@ -45,6 +45,7 @@ export interface State {
   stars: Record<string, number>;
   words: Record<string, WordSt>;
   upd: number;
+  setUpd?: number;       // when a setting was last changed here, so sync and backups keep the newest choices
 }
 /** Kept on this device only; never synced. */
 export interface Secrets { anthropic: string; gtts: string; wanikani: string }
@@ -55,7 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ankiDeck: "日本語 Hub::Mined", ankiUrl: "http://127.0.0.1:8765",
   sbUrl: "", sbKey: "",
   readFuri: "new", readEn: false, readSize: 1.15, readFollow: true, readPause: true,
-  wkAuto: true, autoAI: false, dlQuality: "480"
+  wkAuto: true, autoAI: false, autoMT: true, dlQuality: "480"
 };
 const blank = (): State => ({ v: 1, settings: { ...DEFAULT_SETTINGS }, learned: {}, cards: {}, log: {}, talks: [], mine: {}, notes: {}, stars: {}, words: {}, upd: 0 });
 
@@ -72,14 +73,29 @@ export async function boot() {
 }
 /** Apply a change, then persist and re-render. */
 export function commit(fn?: (s: State) => void, opts: { silent?: boolean } = {}) {
+  const before = S.settings;
   fn?.(S);
   S.upd = Date.now();
+  if (S.settings !== before) S.setUpd = S.upd;
   S = { ...S };
   if (!opts.silent) subs.forEach(f => f());
-  clearTimeout(saveT);
-  saveT = window.setTimeout(() => { set("state", S); onSaved?.(); }, 300);
+  later(true);
 }
-export function replaceState(next: State) { S = next; commit(); }
+let tell = false;
+function later(sync: boolean) { tell ||= sync; clearTimeout(saveT); saveT = window.setTimeout(write, 300); }
+function write() {
+  clearTimeout(saveT); saveT = undefined;
+  set("state", S).catch(() => dispatchEvent(new Event("save-failed")));
+  if (tell) { tell = false; onSaved?.(); }
+}
+// A phone can close the app the moment it goes to the background, so don't wait then.
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && saveT) write(); });
+/** Swap in a merged state. `synced` means it just came from the sync server, so it isn't sent straight back. */
+export function replaceState(next: State, synced = false) {
+  S = { ...next };
+  subs.forEach(f => f());
+  later(!synced);
+}
 export function setSecrets(p: Partial<Secrets>) { SEC = { ...SEC, ...p }; set("secrets", SEC); subs.forEach(f => f()); }
 export function onSave(f: () => void) { onSaved = f; }
 export function useStore() {

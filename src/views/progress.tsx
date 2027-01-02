@@ -6,7 +6,7 @@ import { wkCached } from "../lib/wanikani";
 import { ankiAlive, ankiAdd, ankiFile, ankiHas } from "../lib/anki";
 import { toast } from "../ui";
 import { counts } from "../lib/words";
-import { isNative, saveFile } from "../lib/native";
+import { giveFile } from "../lib/native";
 import { sfx } from "../lib/sound";
 
 export function Progress() {
@@ -20,7 +20,8 @@ export function Progress() {
   const last30 = Object.entries(S.log).filter(([k]) => k >= dayKey(Date.now() - 30 * 864e5));
   const rev = last30.reduce((a, [, d]) => a + d.rev, 0), ok = last30.reduce((a, [, d]) => a + d.ok, 0);
   const cards = Object.values(S.cards).filter(c => !c.del);
-  const recall = cards.length ? Math.round(100 * cards.reduce((a, c) => a + retr(c), 0) / cards.length) : 0;
+  const seen = cards.filter(c => c.srs.reps > 0); // a card you haven't answered yet has nothing to recall
+  const recall = seen.length ? Math.round(100 * seen.reduce((a, c) => a + retr(c), 0) / seen.length) : 0;
   const talks = S.talks.slice(0, 6);
   const wk = wkCached();
   const xpTotal = Object.values(S.log).reduce((a, d) => a + d.xp, 0);
@@ -38,7 +39,7 @@ export function Progress() {
         <div class="stat"><b>{streak()}</b><span>day streak</span></div>
         <div class="stat"><b>{Object.keys(S.learned).length}</b><span>points learned</span></div>
         <div class="stat"><b>{rev ? Math.round(100 * ok / rev) : "–"}{rev ? "%" : ""}</b><span>accuracy, 30 days</span></div>
-        <div class="stat"><b>{cards.length ? recall + "%" : "–"}</b><span>predicted recall</span></div>
+        <div class="stat"><b>{seen.length ? recall + "%" : "–"}</b><span>predicted recall</span></div>
         <div class="stat"><b>{wk ? wk.level : "–"}</b><span>WaniKani level</span></div>
         <div class="stat"><b>{xpTotal}</b><span>total XP</span></div>
       </div>
@@ -68,7 +69,7 @@ export function Progress() {
       </div>
 
       <h3>Speaking</h3>
-      {talks.length ? <div class="list">{talks.map(t => <div class="li"><span>{t.kind === "shadow" ? "🪞" : t.kind === "ai" ? "🤖" : "🎭"} {t.title}</span><small>{t.kind === "scene" ? "★".repeat(t.score) : t.score + "%"} · {new Date(t.at).toLocaleDateString()}</small></div>)}</div> : <p class="muted small">No speaking sessions yet.</p>}
+      {talks.length ? <div class="list">{talks.map(t => <div class="li"><span>{t.kind === "shadow" ? "🪞" : t.kind === "ai" ? "🤖" : "🎭"} {t.title}</span><small>{t.score < 0 ? "no score" : t.kind === "scene" ? "★".repeat(t.score) : t.score + "%"} · {new Date(t.at).toLocaleDateString()}</small></div>)}</div> : <p class="muted small">No speaking sessions yet.</p>}
 
       <MineList />
     </div>
@@ -85,15 +86,15 @@ function MineList() {
       if (!(await ankiAlive())) { toast("Anki isn't reachable. Use the file instead, or open desktop Anki with AnkiConnect."); setBusy(false); return; }
       const has = await ankiHas(waiting.map(m => m.w));
       const fresh = waiting.filter(m => !has.has(m.w));
-      if (fresh.length) await ankiAdd(fresh);
+      const added = fresh.length ? await ankiAdd(fresh) : 0, skipped = waiting.length - added;
       commit(s => { const mm = { ...s.mine }; for (const m of waiting) mm[m.id] = { ...m, sent: true, upd: Date.now() }; s.mine = mm; });
-      sfx.done(); toast(`Added ${fresh.length} to Anki${has.size ? `, skipped ${has.size} you already had` : ""}.`);
+      sfx.done(); toast(`Added ${added} to Anki${skipped ? `, skipped ${skipped} you already had` : ""}.`);
     } catch (e) { toast((e as Error).message); }
     setBusy(false);
   };
-  const file = () => {
-    if (isNative) { ankiFile(waiting).text().then(t => saveFile("mined-words.txt", "text/plain", t)); }
-    else { const a = document.createElement("a"); a.href = URL.createObjectURL(ankiFile(waiting)); a.download = "mined-words.txt"; a.click(); }
+  const file = async () => {
+    try { if (await giveFile("mined-words.txt", "text/plain", ankiFile(waiting)) === "cancelled") { toast("Cancelled. The words are still waiting here."); return; } }
+    catch (e) { toast((e as Error).message); return; }
     commit(s => { const mm = { ...s.mine }; for (const m of waiting) mm[m.id] = { ...m, sent: true, upd: Date.now() }; s.mine = mm; });
     toast("Import the file in Anki: File → Import.");
   };

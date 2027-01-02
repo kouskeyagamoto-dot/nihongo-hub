@@ -3,9 +3,9 @@ import { SEC } from "./store";
 // Optional: the free AI role-play and feedback need the user's own Anthropic API key, kept on this device.
 export const hasAI = () => !!SEC.anthropic;
 
-async function ask<T>(system: string, messages: { role: "user" | "assistant"; content: string }[], schema: object, maxTokens = 1500): Promise<T> {
+async function ask<T>(system: string, messages: { role: "user" | "assistant"; content: string }[], schema: object, maxTokens = 4000): Promise<T> {
   if (!SEC.anthropic) throw new Error("Add your Anthropic API key in Settings to use this.");
-  if (!navigator.onLine) throw new Error("You're offline. The scripted version still works.");
+  if (!navigator.onLine) throw new Error("You're offline, and this needs Claude.");
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const client = new Anthropic({ apiKey: SEC.anthropic, dangerouslyAllowBrowser: true });
   const r = await client.beta.messages.create({
@@ -50,19 +50,6 @@ Example: 時間が経つ{につれて}、痛みが消えた。|じかんがた�
   return ask<Notes>(system, [{ role: "user", content: prompt }], {
     type: "object", additionalProperties: false, required: ["x", "ex"],
     properties: { x: str, ex: { type: "array", items: str } }
-  }, 2000);
-}
-
-export interface SpeakCheck { score: number; fix: string; why: string; words: { w: string; r: string; m: string }[] }
-/** Feedback on something the learner said freely; also suggests a few words worth mining. */
-export function checkSpeech(prompt: string, said: string) {
-  const system = `You are a supportive Japanese speaking coach. Judge naturalness, grammar and politeness for the situation. Be brief and concrete.`;
-  return ask<SpeakCheck>(system, [{ role: "user", content: `Situation: ${prompt}\nThe learner said: ${said}\nGive "score" from 0 to 100, "fix" as a natural version (empty if already natural), "why" as one English sentence, and "words": up to three useful words from your version that the learner may not know, each with reading and English meaning.` }], {
-    type: "object", additionalProperties: false, required: ["score", "fix", "why", "words"],
-    properties: {
-      score: { type: "integer" }, fix: str, why: str,
-      words: { type: "array", items: { type: "object", additionalProperties: false, required: ["w", "r", "m"], properties: { w: str, r: str, m: str } } }
-    }
   });
 }
 
@@ -94,7 +81,7 @@ ${first ? `- "summary": two or three English sentences on what the whole piece i
         vocab: { type: "array", items: { type: "object", additionalProperties: false, required: ["w", "r", "m"], properties: { w: str, r: str, m: str } } },
         grammar: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "line"], properties: { id: str, line: { type: "integer" } } } }
       }
-    }, 8000);
+    }, 14000);
     if (first) { out.summary = r.summary; out.level = r.level; }
     for (let i = 0; i < part.length; i++) out.en[s + i] = r.en[i] || "";
     out.vocab.push(...r.vocab);
@@ -118,13 +105,13 @@ Reply in short, natural Japanese at the learner's level, then give an English tr
 If the learner asks for an explanation (grammar, meaning, nuance), write "reply" in English with Japanese examples, and leave "en" empty.
 For quizzes, ask one question at a time and wait for the answer.`;
   const messages = history.map(h => ({ role: h.who === "me" ? "user" as const : "assistant" as const, content: h.text }));
-  return ask<TutorTurn>(system, messages, { type: "object", additionalProperties: false, required: ["reply", "en"], properties: { reply: str, en: str } }, 2000);
+  return ask<TutorTurn>(system, messages, { type: "object", additionalProperties: false, required: ["reply", "en"], properties: { reply: str, en: str } });
 }
 
 /** English for one line, using its neighbours as context. */
 export async function translateLine(jp: string, before: string[], after: string[]) {
   const r = await ask<{ en: string }>(`You translate Japanese into natural English for a learner. Translate only the target line; the other lines are context.`,
     [{ role: "user", content: `Context before:\n${before.join("\n") || "(none)"}\n\nTarget line:\n${jp}\n\nContext after:\n${after.join("\n") || "(none)"}` }],
-    { type: "object", additionalProperties: false, required: ["en"], properties: { en: str } }, 600);
+    { type: "object", additionalProperties: false, required: ["en"], properties: { en: str } });
   return r.en;
 }

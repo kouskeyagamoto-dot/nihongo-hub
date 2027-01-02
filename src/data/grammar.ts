@@ -42,7 +42,7 @@ n4|〜ながら|while doing
 n4|〜ために (目的)|in order to
 n4|〜ように (目的)|so that
 n4|〜ようにする|make an effort to
-n4|〜ようになる|come to be able to
+n4|〜ようになる|come to do, come to be able to
 n4|〜ことにする|decide to
 n4|〜ことになる|it's been decided
 n4|可能形 (〜られる)|potential form
@@ -168,12 +168,12 @@ n3|〜ものだ|used to / naturally
 n3|〜もの・〜もん|because (casual)
 n3|〜ていただけませんか|could you please (polite)
 n3|〜ずつ|each
-n3|〜おきに|every other
+n3|〜おきに|at intervals of, every other
 n3|〜がち|tend to
 n3|〜気味(ぎみ)|slightly
 n3|〜向(む)け|aimed at
 n3|〜ないことはない|not that it isn't
-n3|〜一方(いっぽう)だ|keeps increasingly
+n3|〜一方(いっぽう)だ|more and more (one direction only)
 n2|〜あげく|after all that (bad result)
 n2|〜以上(いじょう)は|now that / since
 n2|〜上(うえ)で|after / in doing

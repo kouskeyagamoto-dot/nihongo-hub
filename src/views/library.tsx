@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { S, SEC, useStore, commit } from "../lib/store";
 import { useLib, addLesson, storageUse, update, type LessonMeta, type Kind } from "../lib/library";
-import { parseTranscript, youtubeId, sentences } from "../lib/subs";
+import { parseTranscript, readText, youtubeId, sentences } from "../lib/subs";
 import { counts, importWaniKani, statusOf, setStatus, KNOWN, IGNORED, isLingq } from "../lib/words";
 import { loadDict, lookupAt, readingOf, senses } from "../lib/dict";
 import { hasAI } from "../lib/ai";
-import { runQueue } from "../lib/auto";
+import { runQueue, runMT, mtProgress } from "../lib/auto";
+import { useMT } from "../lib/mt";
+import { TranslateSheet } from "./mt";
 import { sfx } from "../lib/sound";
 import { isNative, clipboardText } from "../lib/native";
 import { startDownload, useJobs } from "../lib/downloads";
@@ -29,7 +31,7 @@ export function Library({ open, prefill }: { open: (id: string) => void; prefill
   const [f, setF] = useState<string>("all");
   const [imp, setImp] = useState<Prefill | null>(prefill || null);
   const [words, setWords] = useState<"" | "lq" | "known">("");
-  const [use, setUse] = useState("");
+  const [use, setUse] = useState(""), [tr, setTr] = useState(false);
   useEffect(() => { storageUse().then(setUse); }, [lib.length]);
   useEffect(() => { if (prefill) setImp(prefill); }, [prefill]);
   const c = counts();
@@ -55,6 +57,7 @@ export function Library({ open, prefill }: { open: (id: string) => void; prefill
         <div class="task-b"><small>Continue</small><b lang="ja">{last.title}</b><Bar m={last} /></div>
       </button>}
       <button class="card soft linkcard netcard" onClick={() => (location.hash = "net")}><span>🌐</span><span class="task-b"><b>Net Japanese this week</b><small lang="ja">{weekWords().map(s => s.w).join("・")}</small></span></button>
+      <button class="card soft linkcard netcard" onClick={() => { sfx.tap(); setTr(true); }}><span>あA</span><span class="task-b"><b>Translate Japanese</b><small>Rough English, on this device, no internet needed</small></span></button>
       <div class="seg">{FILTERS.map(([k, l]) => <button class={f === k ? "on" : ""} onClick={() => setF(k)}>{l}</button>)}</div>
       <div class="lib">
         {shown.map(m => (
@@ -68,6 +71,7 @@ export function Library({ open, prefill }: { open: (id: string) => void; prefill
                 {m.newPct != null && <span class="chip blue">{m.newPct}% new</span>}
                 {m.done && <span class="chip ok">✓ done</span>}
                 {m.pendingAI && <span class="chip">translates when online</span>}
+                {m.pendingMT && <span class="chip blue">translating{mtProgress.get(m.id) ? ` ${mtProgress.get(m.id)!.done}/${mtProgress.get(m.id)!.total}` : "…"}</span>}
                 {jobs.get(m.id) ? <span class="chip blue">⬇ {jobs.get(m.id)!.pct != null ? Math.round(jobs.get(m.id)!.pct!) + "%" : "starting…"}</span>
                   : m.dl === "failed" ? <span class="chip warn">download failed</span>
                   : m.media && m.kind !== "text" ? <span class="chip ok">plays offline</span>
@@ -81,6 +85,7 @@ export function Library({ open, prefill }: { open: (id: string) => void; prefill
       </div>
       {use && <p class="muted small center">{use} on this device</p>}
       {imp && <ImportSheet key={JSON.stringify(imp)} pre={imp} onClose={() => { setImp(null); if (location.hash.includes("import")) history.replaceState(null, "", "#read"); }} open={id => { setImp(null); open(id); }} />}
+      {tr && <TranslateSheet onClose={() => setTr(false)} />}
       {words && <WordsSheet start={words} onClose={() => setWords("")} />}
     </div>
   );
@@ -138,7 +143,7 @@ function classify(text: string): { kind: "yt" | "subs" | "text" | "other"; vid?:
   const t = text.trim();
   const vid = youtubeId(t.split(/\s+/).find(w => youtubeId(w)) || "");
   if (vid && t.length < 300 && !/[\u3040-\u30ff]{12,}/.test(t)) return { kind: "yt", vid };
-  if (/-->/.test(t) || (t.match(/^\d{1,2}:\d{2}/gm) || []).length >= 2) return { kind: "subs" };
+  if (/-->|^Dialogue:/m.test(t) || (t.match(/^\d{1,2}:\d{2}/gm) || []).length >= 2) return { kind: "subs" };
   if (/[\u3040-\u30ff\u3400-\u9fff]/.test(t)) return { kind: "text" };
   return { kind: "other" };
 }
@@ -147,6 +152,7 @@ function ImportSheet({ pre, onClose, open }: { pre: Prefill; onClose: () => void
   const [tab, setTab] = useState<"yt" | "media" | "text">("yt");
   const [url, setUrl] = useState(""), [title, setTitle] = useState(pre.title || ""), [txt, setTxt] = useState(""), [file, setFile] = useState<File | null>(null), [busy, setBusy] = useState(false);
   const [ai, setAi] = useState(S.settings.autoAI);
+  const mt = useMT(), [rough, setRough] = useState(S.settings.autoMT);
   const [dl, setDl] = useState(isNative); // Android app: download the video and its Japanese subtitles
   const vid = youtubeId(url);
 
@@ -168,7 +174,7 @@ function ImportSheet({ pre, onClose, open }: { pre: Prefill; onClose: () => void
     // Title from YouTube's public oEmbed endpoint; falls back to a placeholder that the player fills in later.
     fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent("https://www.youtube.com/watch?v=" + vid)}`).then(r => (r.ok ? r.json() : null)).then(j => j?.title && setTitle(j.title)).catch(() => {});
   }, [vid]);
-  const loadSubs = async (f?: File) => { if (f) setTxt(await f.text()); };
+  const loadSubs = async (f?: File) => { if (f) setTxt(await readText(f)); };
   /** Pick a video/audio file and, optionally, its subtitles in one go; subtitles with the same name are matched up. */
   const pickFiles = async (list: FileList | null) => {
     const fs = [...(list || [])];
@@ -177,7 +183,7 @@ function ImportSheet({ pre, onClose, open }: { pre: Prefill; onClose: () => void
     const stem = (n: string) => n.replace(/\.[^.]+$/, "").replace(/\.(ja|jpn|jp|ja-orig)$/i, "").toLowerCase();
     const sub = fs.filter(isSub).sort((a, b) => +(media ? stem(b.name) === stem(media.name) : 0) - +(media ? stem(a.name) === stem(media.name) : 0))[0];
     if (media) setFile(media);
-    if (sub) { setTxt(await sub.text()); toast("Subtitles loaded from " + sub.name); }
+    if (sub) { setTxt(await readText(sub)); toast("Subtitles loaded from " + sub.name); }
   };
   const lines = parseTranscript(txt);
   const timed = lines.some(l => l.t != null);
@@ -196,16 +202,19 @@ function ImportSheet({ pre, onClose, open }: { pre: Prefill; onClose: () => void
         const type = file.type.startsWith("audio") || /\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(file.name) ? "audio" : "video";
         id = await addLesson({ kind, title: title.trim() || file.name.replace(/\.[^.]+$/, ""), media: { type, name: file.name, size: file.size } }, lines, file);
       } else {
-        const ls = /-->/.test(txt) ? lines : sentences(txt);
+        const ls = /-->|^Dialogue:/m.test(txt) ? lines : sentences(txt);
         if (!ls.length) throw new Error("Paste some Japanese text first.");
         id = await addLesson({ kind, title: title.trim() || ls[0].jp.slice(0, 24) }, ls);
       }
       const hasLines = tab === "text" || lines.length > 0;
       if (hasAI() && ai && hasLines) { update(id, { pendingAI: true }); runQueue(); }
+      const claude = hasAI() && ai && hasLines, offline = !claude && mt.ready && rough && hasLines;
+      if (offline) { update(id, { pendingMT: true }); runMT(); }
+      if (mt.ready && !(hasAI() && ai) && rough !== S.settings.autoMT) commit(s => { s.settings = { ...s.settings, autoMT: rough }; });
       if (hasAI() && ai !== S.settings.autoAI) commit(s => { s.settings = { ...s.settings, autoAI: ai }; }); // remember the choice
       sfx.right(2);
       if (isNative && dl && tab === "yt") toast(lines.length ? "Added. Downloading the video…" : "Added. Downloading the video and its Japanese subtitles…");
-      else toast(hasAI() && ai && hasLines ? (navigator.onLine ? "Added. Translating in the background…" : "Added. It'll translate once you're online.") : "Added to your library."); open(id);
+      else toast(claude ? (navigator.onLine ? "Added. Translating in the background…" : "Added. It'll translate once you're online.") : offline ? "Added. Translating on this device…" : "Added to your library."); open(id);
     } catch (e: any) {
       toast(/quota/i.test(e?.name + e?.message) ? "Not enough storage on this device for that file." : e.message || String(e));
     }
@@ -242,15 +251,16 @@ function ImportSheet({ pre, onClose, open }: { pre: Prefill; onClose: () => void
         if (!txt && classify(v).kind === "yt") route(v, "paste"); else setTxt(v);
       }} placeholder={tab === "text" ? "ここに日本語の文章を貼り付けてください。" : "0:00\nはい、どうも\n0:03\n今日は…"} />
       <div class="row wrap">
-        <label class="btn sm ghost filebtn">Load .srt / .vtt / .txt<input type="file" accept=".srt,.vtt,.txt,.ass,text/plain" onChange={e => loadSubs((e.target as HTMLInputElement).files?.[0])} /></label>
+        <label class="btn sm ghost filebtn">Load .srt / .vtt / .ass / .txt<input type="file" accept=".srt,.vtt,.txt,.ass,text/plain" onChange={e => loadSubs((e.target as HTMLInputElement).files?.[0])} /></label>
         {txt.trim() && <span class="muted small">{lines.length} lines{timed ? ", with timestamps" : ""}</span>}
       </div>
       {hasAI() && <label class="switchrow"><input type="checkbox" checked={ai} onChange={e => setAi((e.target as HTMLInputElement).checked)} /> Translate every line with Claude {navigator.onLine ? "in the background" : "when I'm back online"}</label>}
+      {mt.ready && !(hasAI() && ai) && <label class="switchrow"><input type="checkbox" checked={rough} onChange={e => setRough((e.target as HTMLInputElement).checked)} /> Translate every line on this device (rough, no internet needed)</label>}
       {tab !== "text" && <details><summary>Where do I get a transcript?</summary>
         <ul class="small">
-          <li>On a computer, on the YouTube page: ⋯ under the video → <b>Show transcript</b>. Switch the language to Japanese, select all the lines, copy, and paste them here. Timestamps make the lines follow the video.</li>
-          <li>Subtitle files (.srt or .vtt) from anime, dramas or your own downloads work too.</li>
-          <li>No transcript? Add the video anyway and paste one later from ⓘ.</li>
+          <li>On a computer, on the YouTube page: open the description under the video (<b>…more</b>) → <b>Show transcript</b>. Switch the language to Japanese, select all the lines, copy, and paste them here. Timestamps make the lines follow the video.</li>
+          <li>Subtitle files (.srt, .vtt or .ass) from anime, dramas or your own downloads work too.</li>
+          <li>No transcript? Add the video anyway. The lesson has a box where you can paste one later.</li>
         </ul>
       </details>}
       <button class="btn big" disabled={busy || (tab === "yt" ? !vid : tab === "media" ? !file : !txt.trim())} onClick={save}>{busy ? "Saving…" : "Add to library"}</button>

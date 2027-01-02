@@ -27,6 +27,8 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+      # The offline translator's files: an optional download in the app, shared by both versions.
+      - run: node scripts/mt.mjs dist/mt
       # The test version on the beta-reader branch, if there is one, goes to /beta/.
       - name: Build beta
         env:

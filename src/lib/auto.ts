@@ -2,6 +2,7 @@ import { S, SEC } from "./store";
 import { loadLib, linesOf, saveLines, update, metaOf, type LessonMeta } from "./library";
 import { analyzeLines, hasAI } from "./ai";
 import { importWaniKani } from "./words";
+import { mtReady, translateOffline } from "./mt";
 import { POINTS, plain } from "../data/grammar";
 import { toast } from "../ui";
 
@@ -12,10 +13,50 @@ export async function analyzeLesson(id: string, onProgress?: (done: number, tota
   const m = metaOf(id); if (!m) throw new Error("Lesson not found.");
   const lines = await linesOf(id);
   const r = await analyzeLines(m.title, lines.map(l => l.jp), POINTS.map(g => ({ id: g.id, p: plain(g.p), m: g.m })), onProgress);
-  const ls = lines.map((l, i) => ({ ...l, en: r.en[i] || l.en }));
+  // Read them again: the transcript may have been replaced while Claude was working.
+  const ls = (await linesOf(id)).map((l, i) => (r.en[i] && l.jp === lines[i]?.jp ? { ...l, en: r.en[i], mt: undefined } : l));
   await saveLines(id, ls);
-  update(id, { analysis: { summary: r.summary, level: r.level, grammar: r.grammar, vocab: r.vocab, at: Date.now() }, level: r.level || m.level, hasEn: true, pendingAI: false });
+  update(id, { analysis: { summary: r.summary, level: r.level, grammar: r.grammar, vocab: r.vocab, at: Date.now() }, level: r.level || m.level, hasEn: true, pendingAI: false, pendingMT: false, trAt: Date.now() });
   return ls;
+}
+
+/** Lessons being translated by the offline translator: lines done, and how many there are. One at a time. */
+export const mtProgress = new Map<string, { done: number; total: number }>();
+let mtNow = "";
+// Set while the engine starts up. If the system closes the app there for lack of memory, it isn't started again by itself.
+const TRY = "mt-try";
+/** Translate the lines that have no English yet, on this device. Saves as it goes, so closing the app loses very little. */
+async function mtLesson(id: string) {
+  const todo = [...new Set((await linesOf(id)).filter(l => !l.en).map(l => l.jp))], got = new Map<string, string>();
+  const save = async () => {
+    // Read the lines again each time: one may have been translated by hand, or the transcript replaced, in the meantime.
+    const now = await linesOf(id);
+    if (metaOf(id)) await saveLines(id, now.map(l => (!l.en && got.get(l.jp) ? { ...l, en: got.get(l.jp), mt: true } : l)));
+  };
+  for (let i = 0; i < todo.length; i += 8) {
+    if (!metaOf(id)?.pendingMT) break; // stopped, or the lesson was deleted
+    const part = todo.slice(i, i + 8);
+    if (!i) localStorage.setItem(TRY, id);
+    const out = await translateOffline(part);
+    if (!i) localStorage.removeItem(TRY);
+    part.forEach((jp, k) => got.set(jp, out[k]));
+    mtProgress.set(id, { done: Math.min(i + 8, todo.length), total: todo.length }); update(id, {}); // repaints the progress
+    if (i && i % 80 === 0) await save();
+  }
+  await save();
+}
+export const stopMT = (id: string) => update(id, { pendingMT: false });
+/** Works through the lessons marked for offline translation. */
+export async function runMT() {
+  if (mtNow || !mtReady()) return;
+  try {
+    for (let m; (m = (await loadLib()).find(l => l.pendingMT)); ) {
+      mtNow = m.id; mtProgress.set(m.id, { done: 0, total: m.n });
+      try { await mtLesson(m.id); if (metaOf(m.id)?.pendingMT) toast(`Translated “${m.title.slice(0, 28)}” offline`); }
+      catch (e: any) { toast(`Couldn't translate “${m.title.slice(0, 20)}”: ${e?.message || e}`); }
+      localStorage.removeItem(TRY); mtProgress.delete(m.id); update(m.id, { pendingMT: false, trAt: Date.now() });
+    }
+  } finally { mtNow = ""; }
 }
 
 /** Lessons longer than this aren't translated automatically (a whole film's subtitles can be 1,500+ lines); you start them yourself. */
@@ -55,7 +96,9 @@ export async function autoWaniKani() {
 }
 
 export function startAuto() {
-  const go = () => { runQueue(); autoWaniKani(); };
+  const stuck = localStorage.getItem(TRY);
+  if (stuck) loadLib().then(() => { localStorage.removeItem(TRY); update(stuck, { pendingMT: false }); setTimeout(() => toast("The offline translator didn't get going last time, so it's stopped. Close some other apps before you try again."), 1200); }); // a moment later, once the screen is up
+  const go = () => { runQueue(); runMT(); autoWaniKani(); };
   setTimeout(go, 2500);
   addEventListener("online", go);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") go(); });

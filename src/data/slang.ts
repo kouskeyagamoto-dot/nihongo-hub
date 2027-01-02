@@ -2,10 +2,10 @@
 //   word | reading | meaning | who it's for: any (everyday), friends, care (know it, but be careful saying it)
 //   explanation
 //   e: sentence with {the word} | full reading | English   (two of these)
-//   l: site name | link to read more (optional)
+//   l: site name | link to read more (optional; without one it links to Weblio, and "-" means no page is known)
 const RAW = `
 〇〇すぎて滅|〜すぎてめつ|so ~ I'm done for|friends
-"So much that I'm destroyed." Nearly always a good feeling: too cute, too beautiful, too loved. It spread from M!LK's song 好きすぎて滅！ and led several slang rankings in 2026.
+"So much that I'm destroyed." Nearly always a good feeling: too cute, too beautiful, too loved. It spread from M!LK's song 好きすぎて滅！ and came near the top of slang rankings in 2026.
 e: 推しの新曲、良{すぎて滅}。|おしのしんきょく、よすぎてめつ。|My fave's new song is so good I'm done for.
 e: うちの猫、かわい{すぎて滅}。|うちのねこ、かわいすぎてめつ。|My cat is so cute I can't cope.
 l: Hiragana Times|https://hiraganatimes.com/new-expressions-buzzwords/too-xx-to-survive
@@ -32,13 +32,13 @@ e: 昨日から{既読スルー}されてる。|きのうからきどくスル�
 e: {既読スルー}しちゃってごめん。忙しかったんだ。|きどくスルーしちゃってごめん。いそがしかったんだ。|Sorry for leaving you on read. I was busy.
 
 ワンチャン|ワンチャン|maybe, with luck|friends
-From "one chance", usually said to come from mahjong. It works like an adverb, for good odds or bad.
+From "one chance": not likely, but not impossible. It works like an adverb, for things you want and things you don't.
 e: 走れば、{ワンチャン}間に合うかも。|はしれば、ワンチャンまにあうかも。|If we run, there's a chance we'll make it.
 e: 明日、{ワンチャン}雪降るかも。|あした、ワンチャンゆきふるかも。|It might just snow tomorrow.
 l: ダイヤモンド・オンライン|https://diamond.jp/articles/-/320760
 
 ドパガキ|ドパガキ|a kid hooked on dopamine|care
-Short for ドーパミン中毒のガキ, "brat addicted to dopamine": someone who keeps jumping to the next short video or game. Fine as a joke about yourself, rude about anyone else. It came first in several 2026 slang rankings.
+Short for ドーパミン中毒のガキ, "brat addicted to dopamine": someone who keeps jumping to the next short video or game. Fine as a joke about yourself, rude about anyone else. It topped a big Gen Z ranking in 2026 and got the most public votes for Sanseido's New Word.
 e: 動画見ながらゲームしてる。完全に{ドパガキ}だわ。|どうがみながらゲームしてる。かんぜんにドパガキだわ。|I'm gaming while watching videos. I'm a total dopamine addict.
 e: {ドパガキ}だから、映画を二時間見るのがつらい。|ドパガキだから、えいがをにじかんみるのがつらい。|My attention span is so shot that a two-hour film is hard work.
 l: ニコニコ大百科|https://dic.nicovideo.jp/a/ドパガキ
@@ -97,7 +97,7 @@ e: {コミュ障}だから、電話が苦手なんだよね。|コミュしょ�
 e: 初対面だと{コミュ障}になる。|しょたいめんだとコミュしょうになる。|I get awkward with people I've just met.
 
 知らんけど|しらんけど|...but don't quote me|friends
-A Kansai way to end a claim you aren't sure of. It spread across Japan in 2022. Playful, so don't use it when someone needs a real answer.
+A Kansai way to end a claim you aren't sure of. It spread online through the 2010s and was one of Japan's top ten buzzwords of 2022. Playful, so don't use it when someone needs a real answer.
 e: あの店、来月閉まるらしいよ。{知らんけど}。|あのみせ、らいげつしまるらしいよ。しらんけど。|I hear that place is closing next month. Don't quote me, though.
 e: たぶん大丈夫。{知らんけど}。|たぶんだいじょうぶ。しらんけど。|It's probably fine. But what do I know?
 l: 現代ビジネス|https://gendai.media/articles/-/151442
@@ -135,7 +135,7 @@ e: この店のケーキ、めっちゃ{映える}。|このみせのケーキ�
 e: {映える}場所を探して、一日歩いた。|ばえるばしょをさがして、いちにちあるいた。|I walked around all day looking for photogenic spots.
 
 フレネミー|フレネミー|a friend who's secretly a rival|care
-Friend plus enemy: warm to your face, hostile underneath. The English word is old, but it spread among young people in Japan in 2026. Using it about a real person is an accusation.
+Friend plus enemy: warm to your face, hostile underneath. The English word is old and has been around in Japan since the 2010s. It came back with young people in 2025 and 2026. Using it about a real person is an accusation.
 e: あの二人、仲良く見えて、実は{フレネミー}らしい。|あのふたり、なかよくみえて、じつはフレネミーらしい。|Those two look close, but apparently they're frenemies.
 e: {フレネミー}とは、少し距離を置きたい。|フレネミーとは、すこしきょりをおきたい。|I'd like to keep some distance from frenemies.
 l: 文藝春秋 (a dictionary editor's column)|https://bunshun.jp/bungeishunju/articles/h11481
@@ -155,6 +155,7 @@ e: テスト{おつ}〜。|テストおつ〜。|Well done getting through the e
 When a story or a fan work shows a character in a way that doesn't match yours. Gentler than calling it bad. The happy opposite is 解釈一致.
 e: あの実写版は、私には{解釈違い}だった。|あのじっしゃばんは、わたしにはかいしゃくちがいだった。|The live-action version didn't match how I see the characters.
 e: {解釈違い}だけど、絵はきれい。|かいしゃくちがいだけど、えはきれい。|It's not my version of them, but the art is lovely.
+l: -
 
 マウントを取る|マウントをとる|to one-up someone|care
 To show you're above the other person: a better job, more trips, a bigger flat. It's a criticism, so take care who you say it about. Also マウンティング.
@@ -275,9 +276,10 @@ e: {マルハラ}と言われても、句点は普通に使うよ。|マルハ�
 l: PRESIDENT Online|https://president.jp/articles/-/86972
 
 〇〇しか勝たん|〜しかかたん|nothing beats ~|friends
-"Only ~ wins": your favourite is the best, no contest. It was everywhere around 2021, so it can sound a bit dated.
+"Only ~ wins": your favourite is the best, no contest. It spread from idol fans around 2020, so it can sound a bit dated.
 e: 冬は、こたつ{しか勝たん}。|ふゆは、こたつしかかたん。|In winter, nothing beats a kotatsu.
 e: やっぱり推し{しか勝たん}。|やっぱりおししかかたん。|My fave is the best, as always.
+l: Oggi.jp|https://oggi.jp/6320357
 
 神|かみ|amazing, a lifesaver|friends
 "God" as praise. Put it before a noun, as in 神対応 (amazing service) or 神曲 (a perfect song), or say it alone.
@@ -331,7 +333,7 @@ e: {ステマ}じゃなくて、本当に好きなんです。|ステマじゃ�
 
 export type Tone = "any" | "friends" | "care";
 export interface SlangEx { pre: string; w: string; post: string; jp: string; kana: string; en: string }
-export interface Slang { w: string; r: string; m: string; tone: Tone; x: string; ex: SlangEx[]; link?: { name: string; url: string } }
+export interface Slang { w: string; r: string; m: string; tone: Tone; x: string; ex: SlangEx[]; link?: { name: string; url: string } | null }
 export const TONES: Record<Tone, string> = { any: "Everyday word", friends: "Friends and online", care: "Use with care" };
 
 export const SLANG: Slang[] = RAW.trim().split(/\n\s*\n/).map(b => {
@@ -342,7 +344,7 @@ export const SLANG: Slang[] = RAW.trim().split(/\n\s*\n/).map(b => {
     return { pre, w, post, jp: pre + w + post, kana, en };
   });
   const l = ls.find(x => x.startsWith("l: "))?.slice(3).split("|");
-  return { w: head[0], r: head[1], m: head[2], tone: head[3] as Tone, x: ls.filter(x => !/^[el]: /.test(x)).join(" "), ex, link: l && { name: l[0], url: l[1] } };
+  return { w: head[0], r: head[1], m: head[2], tone: head[3] as Tone, x: ls.filter(x => !/^[el]: /.test(x)).join(" "), ex, link: l && (l[1] ? { name: l[0], url: l[1] } : null) };
 });
 
 export const PER_WEEK = 6;

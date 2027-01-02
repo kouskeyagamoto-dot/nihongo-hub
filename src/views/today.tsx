@@ -34,7 +34,7 @@ export function Today({ go }: { go: (t: string) => void }) {
   }, [wk, anki]);
 
   const h = new Date().getHours();
-  const hello = h < 11 ? "おはよう" : h < 18 ? "こんにちは" : "こんばんは";
+  const hello = h >= 4 && h < 11 ? "おはよう" : h >= 11 && h < 18 ? "こんにちは" : "こんばんは";
   const st = streak();
   const lib = useLib();
   const lastRead = lib.filter(l => l.opened && !l.done).sort((a, b) => b.opened! - a.opened!)[0];
@@ -43,7 +43,7 @@ export function Today({ go }: { go: (t: string) => void }) {
   const needBackup = worth && !syncStatus.signedIn && Date.now() - lastBackup() > 14 * 864e5;
   const imm = Math.round(((d.rsec || 0) + (d.lsec || 0)) / 60);
   const immGoal = 10;
-  const tasks = [d.anki, d.wk, due === 0 && d.rev > 0 || due === 0, left === 0, d.speak > 0, imm >= immGoal];
+  const tasks = [d.anki, d.wk, due === 0, left === 0, d.speak > 0, imm >= immGoal];
   const doneN = tasks.filter(Boolean).length;
 
   return (
@@ -86,7 +86,7 @@ export function Today({ go }: { go: (t: string) => void }) {
       {needBackup && (
         <div class="card soft row">
           <span>💾</span><div class="task-b"><b>Back up your progress</b><small>It's stored only on this device. Save a copy to Files or iCloud Drive.</small></div>
-          <button class="btn sm" onClick={async () => { toast(await exportBackup()); sfx.done(); }}>Back up</button>
+          <button class="btn sm" onClick={async () => { const m = await exportBackup(); toast(m); if (!/cancelled/.test(m)) sfx.done(); }}>Back up</button>
         </div>
       )}
       {open && <Sheet onClose={() => setOpen(null)}><LessonFlow id={open} onDone={() => setOpen(null)} /></Sheet>}

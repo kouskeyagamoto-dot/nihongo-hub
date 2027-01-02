@@ -74,11 +74,11 @@ export function Ring({ v, max, size = 64, label }: { v: number; max: number; siz
 
 type ToastAct = { label: string; fn: () => void };
 let toastSet: ((s: string, a?: ToastAct) => void) | null = null;
-/** Short message above the tab bar; with an action (e.g. Undo) it stays a little longer. */
+/** Short message above the tab bar; with an action (e.g. Undo) or more to read it stays a little longer. */
 export const toast = (s: string, a?: ToastAct) => toastSet?.(s, a);
 export function Toaster() {
   const [msg, set] = useState<{ s: string; a?: ToastAct } | null>(null);
-  useEffect(() => { let t: number; toastSet = (s, a) => { set({ s, a }); clearTimeout(t); t = window.setTimeout(() => set(null), a ? 6000 : 2600); }; }, []);
+  useEffect(() => { let t: number; toastSet = (s, a) => { set({ s, a }); clearTimeout(t); t = window.setTimeout(() => set(null), Math.max(a ? 6000 : 2600, s.length * 55)); }; }, []);
   return msg ? (
     <div class="toast" role="status">
       {msg.s}

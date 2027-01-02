@@ -39,6 +39,7 @@ async function neural(text: string, slow: boolean): Promise<ArrayBuffer> {
   const key = "tts:" + hash(text + (slow ? ":s" : ""));
   const hit = await get<ArrayBuffer>(key);
   if (hit) return hit;
+  if (!navigator.onLine) throw new Error("offline"); // not heard before: the device voice takes over
   const r = await fetch("https://texttospeech.googleapis.com/v1/text:synthesize?key=" + encodeURIComponent(SEC.gtts), {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ input: { text }, voice: { languageCode: "ja-JP", name: "ja-JP-Neural2-B" }, audioConfig: { audioEncoding: "MP3", speakingRate: slow ? 0.75 : 1 } })
@@ -51,44 +52,63 @@ async function neural(text: string, slow: boolean): Promise<ArrayBuffer> {
 }
 
 export type SayState = "idle" | "loading" | "speaking";
-const listeners = new Set<(s: SayState) => void>();
+const listeners = new Set<(s: SayState, failed?: boolean) => void>();
 export let sayState: SayState = "idle";
-/** Subscribe to speech state; returns an unsubscribe function. */
-export const onSay = (f: (s: SayState) => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
-const emit = (s: SayState) => { sayState = s; listeners.forEach(f => f(s)); };
+/** Subscribe to speech state; returns an unsubscribe function. `failed` marks an "idle" where the line was never read to the end. */
+export const onSay = (f: (s: SayState, failed?: boolean) => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
+const emit = (s: SayState, failed = false) => { sayState = s; if (s !== "loading") clearTimeout(slowStart); listeners.forEach(f => f(s, failed)); };
 
-export function stopSay() {
+// Every line spoken gets a turn. A line that was cut off by the next one still reports that it ended, a moment later;
+// without the turn number that looked like the new line ending, so "Read aloud" kept skipping ahead.
+let turn = 0, started = false, slowStart: number | undefined;
+function hush() {
+  turn++; started = false; clearTimeout(slowStart);
   try { current?.stop(); } catch { /* already stopped */ }
   current = null;
+  if (!isNative && "speechSynthesis" in window) speechSynthesis.cancel();
+}
+export function stopSay() {
+  hush();
   if (isNative) call("stopSpeak").catch(() => {});
-  else if ("speechSynthesis" in window) speechSynthesis.cancel();
   emit("idle");
 }
+/** Nothing to hear after a few seconds means there's no voice; don't leave the button spinning. */
+const waitForStart = (mine: number) => { slowStart = window.setTimeout(() => { if (mine === turn && !started) emit("idle", true); }, 5000); };
 // The Android WebView has no speechSynthesis, so the app speaks through Android's text-to-speech (offline voices work).
-if (isNative) on("tts", (d: { state: SayState }) => emit(d.state));
+// Its events carry no turn, so an "idle" that arrives before the new line has started belongs to the old one.
+if (isNative) on("tts", (d: { state: SayState }) => {
+  if (d.state === "speaking") { started = true; emit("speaking"); }
+  else if (started) { started = false; emit("idle"); }
+});
 
 /** Speak Japanese. Call straight from a tap handler: iOS refuses speech started later. */
 export function say(text: string, opts: { slow?: boolean } = {}) {
-  stopSay();
-  if (S.settings.neural && SEC.gtts && navigator.onLine) {
+  hush();
+  const mine = turn;
+  if (S.settings.neural && SEC.gtts) {
     unlockVoice();
     emit("loading");
     neural(text, !!opts.slow).then(buf => vctx!.decodeAudioData(buf.slice(0))).then(ab => {
+      if (mine !== turn) return; // something else was played, or it was stopped, while this loaded
       const src = vctx!.createBufferSource(); src.buffer = ab; src.connect(vctx!.destination);
       src.onended = () => { if (current === src) { current = null; emit("idle"); } };
       current = src; src.start(); emit("speaking");
-    }).catch(() => device(text, opts));
+    }).catch(() => { if (mine === turn) device(text, opts); });
     return;
   }
   device(text, opts);
 }
 function device(text: string, opts: { slow?: boolean }) {
-  if (isNative) { emit("loading"); call("speak", { text, rate: (opts.slow ? 0.7 : 1) * S.settings.rate }).catch(() => emit("idle")); return; }
-  if (!("speechSynthesis" in window)) { emit("idle"); return; }
+  const mine = turn;
+  emit("loading"); waitForStart(mine);
+  if (isNative) { call("speak", { text, rate: (opts.slow ? 0.7 : 1) * S.settings.rate }).catch(() => { if (mine === turn) emit("idle", true); }); return; }
+  if (!("speechSynthesis" in window)) { emit("idle", true); return; }
   const u = new SpeechSynthesisUtterance(text);
   const v = pickVoice(); if (v) u.voice = v;
   u.lang = "ja-JP"; u.rate = (opts.slow ? 0.7 : 1) * S.settings.rate;
-  u.onstart = () => emit("speaking"); u.onend = u.onerror = () => emit("idle");
+  u.onstart = () => { if (mine === turn) { started = true; emit("speaking"); } };
+  u.onend = () => { if (mine === turn) emit("idle"); };
+  u.onerror = () => { if (mine === turn) emit("idle", true); };
   speechSynthesis.speak(u);
   // Safari sometimes stalls the queue; a resume nudges it.
   setTimeout(() => { if (speechSynthesis.paused) speechSynthesis.resume(); }, 120);
@@ -112,7 +132,9 @@ export function listen(h: { onText(t: string, final: boolean): void; onEnd(err?:
     text = fin + tmp;
     h.onText(text, !tmp);
   };
-  r.onerror = (e: any) => end(e.error === "no-speech" ? "I didn't catch anything. Try again a little closer." : e.error === "not-allowed" ? "Microphone access is blocked. Allow it in your browser settings." : "Speech input stopped (" + e.error + ").");
+  r.onerror = (e: any) => end(e.error === "no-speech" ? "I didn't catch anything. Try again a little closer." : e.error === "not-allowed" ? "Microphone access is blocked. Allow it in your browser settings."
+    : e.error === "service-not-allowed" ? "Speech input is off here. On iPhone, turn on Dictation (Settings → General → Keyboard); if it still doesn't work, open the site in Safari, or type with the keyboard's 🎤 key."
+    : e.error === "network" ? "Speech input needs internet in this browser. You can type instead." : e.error === "aborted" ? "" : "Speech input stopped (" + e.error + ").");
   r.onend = () => end();
   try { r.start(); } catch { return null; }
   return { stop: () => { try { r.stop(); } catch { /* ended */ } } };

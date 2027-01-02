@@ -1,4 +1,5 @@
 import { POINTS, plain } from "../data/grammar";
+import { SPOT } from "../data/spot";
 import type { Tok } from "./dict";
 import { statusOf, isLingq, KNOWN, IGNORED } from "./words";
 
@@ -26,17 +27,21 @@ export function wordStats(toks: Tok[][]): WordStats {
 }
 
 // Searchable forms of each grammar point: "〜てしまう・〜ちゃう" -> ["てしまう", "ちゃう"]. Very short forms match too much, so they're skipped.
-const FORMS: { id: string; f: string[] }[] = POINTS.map(g => ({
+// iPhones before iOS 16.4 can't read some of these patterns; there, those points are found by name.
+const pattern = (s: string) => { try { return new RegExp(s); } catch { return undefined; } };
+const WRITTEN = new Map(SPOT.trim().split("\n").map(l => { const i = l.indexOf(" "); return i < 0 ? [l, null] : [l.slice(0, i), pattern(l.slice(i + 1))]; }) as [string, RegExp | null | undefined][]);
+const FORMS: { id: string; f: string[]; re?: RegExp | null }[] = POINTS.map(g => ({
   id: g.id,
   f: plain(g.p).replace(/\([^)]*\)|（[^）]*）/g, "").split(/[・/／、,]|\s+vs\s+|\s+/).map(x => x.replace(/[〜～~…]/g, "").trim()).filter(x => x.length >= 2 && /[\u3040-\u30ff]/.test(x) && !/[A-Za-z]/.test(x)),
-})).filter(g => g.f.length);
+  re: WRITTEN.get(g.id),
+})).filter(g => g.re || (g.re === undefined && g.f.length));
 
 /** Grammar points whose form appears in the text, with the first line each one appears on. */
 export function spotGrammar(lines: string[]): { id: string; line: number; n: number }[] {
   const out: { id: string; line: number; n: number }[] = [];
   for (const g of FORMS) {
     let first = -1, n = 0;
-    lines.forEach((l, i) => { if (g.f.some(f => l.includes(f))) { n++; if (first < 0) first = i; } });
+    lines.forEach((l, i) => { if (g.re ? g.re.test(l) : g.f.some(f => l.includes(f))) { n++; if (first < 0) first = i; } });
     if (n) out.push({ id: g.id, line: first, n });
   }
   // Longer forms are more telling; show those first.

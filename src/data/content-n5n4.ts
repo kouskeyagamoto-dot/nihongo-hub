@@ -3,7 +3,7 @@
 //   e: sentence with {blank}, {blank|reading} or {blank|reading|other accepted answers} | full reading | English | scene (optional)
 export default `
 n5-1
-x: は marks the topic you're talking about. が marks the subject, often new information or the answer to a question word. Questions with だれ or なに take が, and so do their answers.
+x: は marks the topic you're talking about. が marks the subject, often new information or the answer to a question word. When a question word like だれ or なに is the subject, it takes が, and so does the answer.
 f: Topic + は ／ Subject + が
 u: In casual speech は often just drops out: これ、おいしいね. Keep が when it answers "who" or "which one".
 e: 私{は}学生です。|わたしはがくせいです。|I'm a student.
@@ -55,7 +55,7 @@ x: Gives or asks for permission: it's OK to do this. Add か to ask.
 f: Verb て-form + もいい
 u: The everyday way to ask permission. At work, use 〜てもよろしいでしょうか.
 e: 写真を撮っ{てもいい}ですか。|しゃしんをとってもいいですか。|May I take a photo?
-e: 先に帰っ{てもいい}よ。|さきにかえってもいいよ。|You can go home first.
+e: 先に帰っ{てもいい}よ。|さきにかえってもいいよ。|You can head home before me.
 e: ここ、座っ{てもいい}ですか。|ここ、すわってもいいですか。|Is it OK if I sit here?|On a busy train
 
 n5-8
@@ -397,7 +397,7 @@ e: 来年、転職しよう{と思っています|とおもっています}。|�
 n4-27
 x: The passive: be done to. Japanese also uses it when something bad happens to you, the "suffering passive".
 f: う-verb: u → a + れる ／ る-verb + られる ／ する → される ／ 来る → 来られる
-u: News and explanations use it for facts (発表されました). In daily life it's mostly for complaints: someone did this and it affected me.
+u: News and explanations use it for facts (発表されました). In daily life it's often a complaint: someone did this and it affected me.
 e: 先生に{褒められました|ほめられました}。|せんせいにほめられました。|I was praised by the teacher.
 e: 電車で足を{踏まれた|ふまれた}。|でんしゃであしをふまれた。|Someone stepped on my foot on the train.
 e: 雨に{降られて|ふられて}、びしょ濡れです。|あめにふられて、びしょぬれです。|I got caught in the rain and I'm soaked.|Arriving at work

@@ -13,7 +13,7 @@ e: 今{ちょっといい|少しいい|すこしいい}？急ぎじゃないか�
 kd-2
 x: A request that says how it would help you, instead of telling someone what to do. It leaves them room to say no.
 f: Verb て-form + もらえると助かります ／ いただけると助かります (more polite)
-u: Friendlier than てください with coworkers. With your boss or a client, use 〜ていただけると幸いです, because many people find 助かります too light for someone above you.
+u: Friendlier than てください with coworkers. With your boss or a client, use 〜ていただけると幸いです (or 幸いに存じます, more formal still), because many people find 助かります too light for someone above you.
 e: 金曜までに返事をして{もらえると助かります|もらえるとたすかります|もらえたら助かります|もらえたらたすかります|いただけると助かります|いただけるとたすかります}。|きんようまでにへんじをしてもらえるとたすかります。|It would really help if you could reply by Friday.|Message to a coworker
 e: お手すきの時に、確認して{いただけると助かります|いただけるとたすかります|いただけたら助かります|いただけたらたすかります|もらえると助かります|もらえるとたすかります}。|おてすきのときに、かくにんしていただけるとたすかります。|It would be a great help if you could check this when you have a moment.|Work chat
 e: 少し手伝って{もらえると助かる|もらえるとたすかる|もらえたら助かる|もらえたらたすかる|くれると助かる|くれるとたすかる}んだけど、いい？|すこしてつだってもらえるとたすかるんだけど、いい？|I could really use a hand. Would that be OK?|Moving house with a friend

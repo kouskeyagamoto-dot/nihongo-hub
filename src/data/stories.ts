@@ -86,7 +86,7 @@ export const STORIES: Story[] = [
     L("三月の終わり、花冷えの朝でした。", "It was the end of March, a chilly morning in blossom season."),
     L("ミオさんは、十年暮らした町を離れることになっていました。", "Mio was about to leave the town where she had lived for ten years."),
     L("駅へ向かう途中で、近所の木村さんに会いました。", "On the way to the station, she met Kimura, one of her neighbours."),
-    L("「寂しくなるね。でも、袖振り合うも多生の縁だから、また会えるよ。」", "\"I'll miss you. But they say even brushing sleeves is fate, so we'll meet again.\""),
+    L("「寂しくなるね。でも、ご縁があれば、また会えるよ。」", "\"I'll miss you. But if we're meant to, we'll meet again.\""),
     L("その言葉が心に染みて、ミオさんは目頭が熱くなりました。", "The words went straight to her heart, and Mio felt tears coming."),
     L("「名残惜しいですが、そろそろ行きますね」とミオさんは言いました。", "\"I wish I could stay, but I should be going,\" Mio said."),
     L("その時、風が吹いて、二人の間に花吹雪が舞いました。", "Just then the wind blew, and petals swirled between the two of them."),

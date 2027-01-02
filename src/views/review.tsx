@@ -38,7 +38,7 @@ export function Review({ go }: { go: (t: string) => void }) {
         <div class="seg" role="radiogroup" aria-label="Answer mode">
           {(["type", "speak", "mix"] as Mode[]).map(m => <button role="radio" aria-checked={mode === m} class={mode === m ? "on" : ""} onClick={() => pick(m)}>{m === "type" ? "⌨️ Type" : m === "speak" ? "🎙️ Speak" : "🔀 Mix"}</button>)}
         </div>
-        {mode !== "type" && !canListen() && <p class="muted small">This browser has no speech input, so speaking cards fall back to saying it aloud and checking yourself.</p>}
+        {mode !== "type" && !canListen() && <p class="muted small">This browser has no speech input, so you'll type the answers on speaking cards too.</p>}
         {due.length ? <button class="btn big" onClick={start}>Start reviews</button> : <button class="btn big ghost" onClick={() => go("learn")}>Learn something new</button>}
       </div>
     );

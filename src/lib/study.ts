@@ -13,8 +13,9 @@ export function lessonFor(id: string): Lesson | null {
 }
 
 export const learnedToday = () => Object.values(S.learned).filter(t => dayKey(t) === dayKey()).length;
-export const newLeft = () => Math.max(0, S.settings.newPerDay - learnedToday());
 export const nextPoints = (n = 3) => POINTS.filter(p => !S.learned[p.id]).slice(0, n);
+/** New points still to learn today; nothing once the whole course is done. */
+export const newLeft = () => nextPoints(Math.max(0, S.settings.newPerDay - learnedToday())).length;
 
 export function learnPoint(id: string) {
   const now = Date.now();

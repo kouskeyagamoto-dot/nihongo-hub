@@ -94,7 +94,7 @@ function WordBody({ s }: { s: Slang }) {
           <div class="ex-act"><Listen text={aloud(x.jp)} /><Listen text={aloud(x.jp)} slow /></div></div>
       ))}
       <p class="small">{s.link ? <a href={s.link.url} target="_blank" rel="noopener noreferrer">Read more: {s.link.name} ↗</a>
-        : <a href={"https://www.weblio.jp/content/" + encodeURIComponent(word)} target="_blank" rel="noopener noreferrer">Look it up on Weblio ↗</a>}</p>
+        : s.link === undefined && <a href={"https://www.weblio.jp/content/" + encodeURIComponent(word)} target="_blank" rel="noopener noreferrer">Look it up on Weblio ↗</a>}</p>
       <button class="btn ghost" onClick={async () => { toast(await mineWord(word, word, s.r.replace(/^〜/, ""), s.m, e.jp)); sfx.right(1); }}>⛏️ Save for Anki</button>
     </div>
   );

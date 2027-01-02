@@ -50,7 +50,7 @@ export const SCENES: Scene[] = [
       st("どうした？", "どうした？", "What's up?", "Ask if they have a moment now.", ["部長、今ちょっとよろしいでしょうか。", "今、お時間よろしいですか。"], ["よろしい"]),
       st("ああ、いいよ。", "ああ、いいよ。", "Sure.", "Ask to take next Friday off for a family matter.", ["来週の金曜日、家族の用事で休ませていただけないでしょうか。", "家族の用事があるので、来週の金曜日に休ませていただきたいのですが。"], ["休ませ"]),
       st("金曜日か。例の 資料は 間に合う？", "きんようびか。れいのしりょうはまにあう？", "Friday, huh. Will that document be ready in time?", "Say you'll finish it by Thursday.", ["はい、木曜日までに仕上げておきます。", "木曜日までに終わらせておきます。"], ["木曜日までに"]),
-      st("じゃあ、いいよ。", "じゃあ、いいよ。", "Then that's fine.", "Thank them in a humble way.", ["ありがとうございます。よろしくお願いいたします。", "ありがとうございます。助かります。"], ["ありがとう"]),
+      st("じゃあ、いいよ。", "じゃあ、いいよ。", "Then that's fine.", "Thank them in a humble way.", ["ありがとうございます。よろしくお願いいたします。", "ありがとうございます。ご迷惑をおかけしますが、よろしくお願いします。"], ["ありがとう"]),
     ] },
   { id: "event", icon: "🎪", title: "Event info desk", where: "Festival information tent", level: "N4",
     role: "staff at a festival information desk. Answer questions about times, places and lost items.",
@@ -79,7 +79,7 @@ export const SCENES: Scene[] = [
     steps: [
       st("本日は どのような ご用件でしょうか。", "ほんじつはどのようなごようけんでしょうか。", "What can we do for you today?", "Say you've moved here and want to register your new address.", ["引っ越してきたので、転入届を出したいのですが。", "引っ越したので、住所変更の手続きをお願いします。"], ["引っ越"]),
       st("では、こちらの 用紙に ご記入ください。本人確認書類は お持ちですか。", "では、こちらのようしにごきにゅうください。ほんにんかくにんしょるいはおもちですか。", "Please fill in this form. Do you have some identification?", "Say you have your residence card, and ask if that's enough.", ["はい、在留カードがあります。これで大丈夫ですか。", "在留カードを持っています。これでいいですか。"], ["在留カード"]),
-      st("はい、結構です。三十分ほど かかりますが、よろしいですか。", "はい、けっこうです。さんじゅっぷんほどかかりますが、よろしいですか。", "Yes, that's fine. It will take about thirty minutes. Is that all right?", "Say that's fine, and ask where you should wait.", ["はい、大丈夫です。どこで待てばいいですか。", "構いません。どちらで待てばいいでしょうか。"], ["待"]),
+      st("はい、結構です。三十分ほど かかりますが、よろしいですか。", "はい、けっこうです。さんじゅっぷんほどかかりますが、よろしいですか。", "Yes, that's fine. It will take about thirty minutes. Is that all right?", "Say that's fine, and ask where you should wait.", ["はい、大丈夫です。どこで待てばいいですか。", "分かりました。どちらで待てばいいでしょうか。"], ["待"]),
       st("番号で お呼びしますので、あちらで お待ちください。", "ばんごうでおよびしますので、あちらでおまちください。", "We'll call you by number, so please wait over there.", "Say you understand and thank them.", ["分かりました。ありがとうございます。", "分かりました。よろしくお願いします。"], ["分かり"]),
     ] },
   { id: "call", icon: "📞", title: "Taking a call at work", where: "Your office phone", level: "N2 · keigo",
@@ -87,7 +87,7 @@ export const SCENES: Scene[] = [
     steps: [
       st("いつも お世話に なって おります。みどり商事の 佐藤と 申します。", "いつもおせわになっております。みどりしょうじのさとうともうします。", "Hello, this is Sato from Midori Shoji.", "Return the set business greeting.", ["いつもお世話になっております。", "お世話になっております。"], ["世話"]),
       st("恐れ入りますが、田中様は いらっしゃいますか。", "おそれいりますが、たなかさまはいらっしゃいますか。", "Excuse me, is Mr/Ms Tanaka there?", "Apologise and say Tanaka is away from their desk. No さん: Tanaka is on your side.", ["申し訳ございません。田中はただいま席を外しております。", "申し訳ございません。田中は今、席を外しております。"], ["外し"]),
-      st("そうですか。何時ごろ お戻りに なりますか。", "そうですか。なんじごろおもどりになりますか。", "I see. Around what time will they be back?", "Say around three, and offer to have Tanaka call back.", ["三時ごろ戻る予定です。戻り次第、お電話いたしましょうか。", "三時ごろには戻ります。折り返しお電話するように伝えましょうか。"], ["三時"]),
+      st("そうですか。何時ごろ お戻りに なりますか。", "そうですか。なんじごろおもどりになりますか。", "I see. Around what time will they be back?", "Say around three, and offer to have Tanaka call back.", ["三時ごろ戻る予定です。戻り次第、お電話いたしましょうか。", "三時ごろには戻ります。折り返しお電話するように申し伝えましょうか。"], ["三時"]),
       st("お手数ですが、お願い できますか。", "おてすうですが、おねがいできますか。", "Sorry to trouble you, but could you do that?", "Say certainly, and ask for their number just in case.", ["かしこまりました。念のため、お電話番号を伺ってもよろしいでしょうか。", "承知いたしました。念のため、お電話番号をお願いできますか。"], ["番号"]),
     ] },
   { id: "meeting", icon: "📊", title: "Giving your view in a meeting", where: "Project meeting", level: "N1",
@@ -125,7 +125,7 @@ export const SCENES: Scene[] = [
   { id: "leave", icon: "🌙", title: "Leaving gracefully", where: "After dinner at a friend's family home", level: "Poetic",
     role: "the warm, slightly old-fashioned mother of the learner's friend, seeing the learner off after dinner. Polite and kind.",
     steps: [
-      st("あら、もう お帰りですか。ゆっくりして いって ください。", "あら、もうおかえりですか。ゆっくりしていってください。", "Oh, are you leaving already? Please stay a while.", "Say you're sorry to go, but you should take your leave.", ["名残惜しいですが、そろそろおいとまします。", "名残惜しいですが、そろそろ失礼します。"], ["おいとま", "失礼"]),
+      st("あら、もう お帰りですか。もう少し ゆっくりして いって ください。", "あら、もうおかえりですか。もうすこしゆっくりしていってください。", "Oh, are you leaving already? Please stay a little longer.", "Say you're sorry to go, but you should take your leave.", ["名残惜しいですが、そろそろおいとまします。", "名残惜しいですが、そろそろ失礼します。"], ["おいとま", "失礼"]),
       st("今日は 来て くれて うれしかったです。", "きょうはきてくれてうれしかったです。", "It made us so happy that you came today.", "Say everyone's warmth sank into your heart.", ["こちらこそ。皆さんの温かさが心に染みました。", "皆さんの温かさが心に染みました。ありがとうございます。"], ["染み", "沁み"]),
       st("外は 月が きれいですよ。気を つけて 帰って くださいね。", "そとはつきがきれいですよ。きをつけてかえってくださいね。", "The moon is lovely outside. Get home safely.", "Say you'll walk home, enjoying what lingers of the evening.", ["本当ですね。余韻を楽しみながら、歩いて帰ります。", "余韻に浸りながら、歩いて帰ります。おやすみなさい。"], ["余韻"]),
     ] },

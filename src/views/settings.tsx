@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { S, SEC, useStore, commit, setSecrets, type Settings as St } from "../lib/store";
 import { jaVoices, say, basicOnly } from "../lib/voice";
 import { sfx } from "../lib/sound";
-import { status, onSync, signIn, signOut, syncNow, initSync, syncReady, SETUP_SQL } from "../lib/sync";
+import { status, onSync, signIn, signInWith, signOut, syncNow, initSync, syncReady, SETUP_SQL } from "../lib/sync";
 import { exportBackup, importBackup, lastBackup } from "../lib/backup";
 import { pickVoice, voiceName } from "../lib/voice";
 import { isNative, call, info as nativeInfo } from "../lib/native";
@@ -12,6 +12,8 @@ import { installed, IOS } from "./library";
 import { ankiAlive } from "../lib/anki";
 import { toast } from "../ui";
 import { dictInfo, loadDict, downloadFullDict, removeFullDict } from "../lib/dict";
+import { useMT, MT_MB } from "../lib/mt";
+import { MTControl, ROUGH } from "./mt";
 import { importWaniKani, importAnki, importList, counts } from "../lib/words";
 
 const set = <K extends keyof St>(k: K, v: St[K]) => commit(s => { s.settings = { ...s.settings, [k]: v }; });
@@ -22,7 +24,7 @@ export function Settings() {
   const st = S.settings;
   const [voices, setVoices] = useState(jaVoices());
   const [, tick] = useState(0);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(""), [mailed, setMailed] = useState(false), [code, setCode] = useState("");
   const [anki, setAnki] = useState<boolean | null>(null);
   useEffect(() => { const t = setTimeout(() => setVoices(jaVoices()), 500); const off = onSync(() => tick(n => n + 1)); return () => { clearTimeout(t); off(); }; }, []);
 
@@ -42,7 +44,7 @@ export function Settings() {
         <label>Speed <input type="range" min="0.6" max="1.2" step="0.05" value={st.rate} onInput={e => set("rate", +(e.target as HTMLInputElement).value)} /> <small>{st.rate.toFixed(2)}×</small></label>
         <button class="btn sm" onClick={() => say("こんにちは。日本語の勉強、がんばりましょう！")}>🔊 Test voice</button>
         {isNative && <p class="tip">For the best offline voice and offline speaking practice: Android Settings → search “Text-to-speech” → Preferred engine: Google → ⚙ → Install voice data → Japanese. Then search “Offline speech recognition” (Google) and add Japanese.</p>}
-        {!isNative && basicOnly() && <p class="tip">{isIOS ? "For a much more natural voice on iPhone: Settings → Accessibility → Spoken Content → Voices → Japanese, then download Kyoko or Otoya (Enhanced or Premium). Then pick it above." : "Your device only has a basic Japanese voice. Install a Japanese voice in your system's speech settings, or turn on the neural voice below."}</p>}
+        {!isNative && basicOnly() && <p class="tip">{isIOS ? "For a much more natural voice on iPhone: Settings → Accessibility → Read & Speak (Spoken Content before iOS 26) → Voices → Japanese, then download an Enhanced or Premium voice. Then pick it above." : "Your device only has a basic Japanese voice. Install a Japanese voice in your system's speech settings, or turn on the neural voice below."}</p>}
         <label class="switch"><input type="checkbox" checked={st.neural} onChange={e => set("neural", (e.target as HTMLInputElement).checked)} /> Neural voice (Google Cloud, needs a key; falls back to the device voice offline)</label>
         {st.neural && <Secret label="Google Cloud Text-to-Speech API key" k="gtts" />}
         <p class="muted small">Neural clips are cached on this device after the first play, so repeats work offline.</p>
@@ -59,7 +61,7 @@ export function Settings() {
           <button class="chipbtn" onClick={() => sfx.learn()}>Learned</button>
           <button class="chipbtn" onClick={() => sfx.done()}>Session done</button>
         </div>
-        <label class="switch"><input type="checkbox" checked={st.haptics} onChange={e => set("haptics", (e.target as HTMLInputElement).checked)} /> Vibration (Android)</label>
+        <label class="switch"><input type="checkbox" checked={st.haptics} onChange={e => set("haptics", (e.target as HTMLInputElement).checked)} /> Vibration</label>
         <label class="switch"><input type="checkbox" checked={st.furigana} onChange={e => set("furigana", (e.target as HTMLInputElement).checked)} /> Show kana readings under examples</label>
       </section>
 
@@ -87,35 +89,45 @@ export function Settings() {
       <section>
         <h3>Claude (optional)</h3>
         <Secret label="Anthropic API key" k="anthropic" />
-        <p class="muted small">Only used for translations, free conversation and speaking feedback. Every grammar lesson, N5 to N1, is built in, and everything else runs offline. The key stays on this device: it isn't synced, backed up or sent anywhere except Anthropic.</p>
+        <p class="muted small">Only used for translations, the lesson tutor and free conversation. Every grammar lesson, N5 to N1, is built in, and everything else runs offline. The key stays on this device: it isn't synced, backed up or sent anywhere except Anthropic.</p>
         <p class="tip">Safest setup: in the Claude Console, make a separate workspace for this app with a monthly spend limit, and use a key from it. If the key ever leaks, the damage is capped, and you can revoke it there.</p>
       </section>
 
       <section>
         <h3>Sync across devices</h3>
         <p class="muted small">Free with your own Supabase project. Keys and tokens are never uploaded.</p>
-        {isNative && <p class="tip">Sign-in links open in your browser, not in this app, so sync sign-in isn't available here yet. Use Back up now to move your data.</p>}
         <label>Project URL <input placeholder="https://xyz.supabase.co" value={st.sbUrl} onChange={e => set("sbUrl", (e.target as HTMLInputElement).value.trim())} /></label>
         <label>Anon (public) key <input value={st.sbKey} onChange={e => set("sbKey", (e.target as HTMLInputElement).value.trim())} /></label>
-        {syncReady() && !status.signedIn && <div class="row"><input type="email" placeholder="Your email" value={email} onInput={e => setEmail((e.target as HTMLInputElement).value)} /><button class="btn sm" onClick={async () => { try { await signIn(email); toast("Check your email for the sign-in link."); } catch (e) { toast((e as Error).message); } }}>Send link</button></div>}
-        {syncReady() && !status.signedIn && <button class="link" onClick={() => initSync()}>I've already signed in, check again</button>}
+        {syncReady() && !status.signedIn && <div class="row"><input type="email" placeholder="Your email" value={email} onInput={e => setEmail((e.target as HTMLInputElement).value)} /><button class="btn sm" onClick={async () => { try { await signIn(email); setMailed(true); toast("Check your email for the sign-in link."); } catch (e) { toast((e as Error).message); } }}>Send link</button></div>}
+        {syncReady() && !status.signedIn && mailed && <>
+          <p class="small">{installed() ? "Don't open the link: that would sign in your browser, not this app. Press and hold it in the email, copy it, and paste it here. If the email shows a code, type that instead." : "Open the link in this browser. Or copy it, or the code if there is one, and paste it here."}</p>
+          <div class="row"><input placeholder="Link or code from the email" autoComplete="one-time-code" value={code} onInput={e => setCode((e.target as HTMLInputElement).value)} /><button class="btn sm" disabled={!code.trim()} onClick={async () => { try { await signInWith(email, code); setCode(""); setMailed(false); toast("Signed in."); } catch (e) { toast((e as Error).message); } }}>Sign in</button></div>
+        </>}
+        {syncReady() && !status.signedIn && !installed() && <button class="link" onClick={() => initSync()}>I've already signed in, check again</button>}
         {status.signedIn && <div class="row"><span class="ok">Signed in{status.email ? " as " + status.email : ""}</span><button class="btn sm" disabled={status.busy} onClick={() => syncNow()}>{status.busy ? "Syncing…" : "Sync now"}</button><button class="btn sm ghost" onClick={() => signOut()}>Sign out</button></div>}
         {status.last && <p class="muted small">Last synced {new Date(status.last).toLocaleTimeString()}</p>}
         {status.err && <p class="bad small">{status.err}</p>}
         <details><summary>One-time Supabase setup</summary>
           <ol class="small"><li>Create a free project at supabase.com.</li><li>Open SQL Editor and run:</li></ol>
           <pre>{SETUP_SQL}</pre>
-          <ol class="small" start={3}><li>Authentication → URL Configuration: add this page's address as a redirect URL.</li><li>Project Settings → API: copy the URL and anon key above.</li></ol>
+          <ol class="small" start={3}><li>Authentication → URL Configuration: add this page's address as a redirect URL.</li><li>Project Settings → API Keys: copy the project URL and the anon (or publishable) key into the boxes above. Never use the secret or service_role key.</li></ol>
         </details>
       </section>
 
+      <section id="mt">
+        <h3>Offline translation</h3>
+        <p class="muted small">Japanese to English on this device, with no internet, key or account. It's a one-time download from this app's own site (use Wi-Fi), and your text never leaves the phone.</p>
+        <MTControl removable />
+        <p class="muted small">{ROUGH} For a translation you can learn from, use Claude. It needs about 500 MB of free memory while it works, so a very old phone may not manage it.</p>
+        <p class="muted small">Engine: <a href="https://github.com/browsermt/bergamot-translator" target="_blank" rel="noopener">Bergamot</a>. Language model: <a href="https://github.com/mozilla/translations" target="_blank" rel="noopener">Mozilla's Firefox Translations</a>. Both under the <a href="https://www.mozilla.org/MPL/2.0/" target="_blank" rel="noopener">MPL 2.0</a>.</p>
+      </section>
       <ReaderSection />
       {isNative && <DownloaderSection />}
 
       <section>
         <h3>Backup</h3>
         <div class="row wrap">
-          <button class="btn sm" onClick={async () => toast(await exportBackup())}>Back up now</button>
+          <button class="btn sm" onClick={async () => { toast(await exportBackup()); tick(n => n + 1); }}>Back up now</button>
           <label class="btn sm ghost filebtn">Import backup<input type="file" accept="application/json,.json" onChange={async e => {
             const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
             try { toast(await importBackup(await f.text())); sfx.done(); } catch (err) { toast((err as Error).message); }
@@ -200,9 +212,13 @@ function ReaderSection() {
   );
 }
 
+const Row = ({ ok, title, sub, act }: { ok: boolean | undefined; title: string; sub: string; act?: any }) => (
+  <div class="orow"><span class={"ok-dot" + (ok ? " ok" : ok === false ? " no" : "")}>{ok ? "✓" : ok === false ? "!" : "·"}</span><div><b>{title}</b><small>{sub}</small>{act}</div></div>
+);
 /** What works without internet on this device right now, and the one tap that fixes each gap. */
 function OfflinePanel() {
   useStore();
+  const mt = useMT();
   const [, tick] = useState(0);
   const [info, setInfo] = useState<{ persisted?: boolean; use: string; lessons: LessonMeta[]; sw: boolean }>({ use: "", lessons: [], sw: false });
   const refresh = async () => setInfo({
@@ -216,9 +232,6 @@ function OfflinePanel() {
   const files = info.lessons.filter(l => !!l.media);
   const lb = lastBackup();
   const days = lb ? Math.floor((Date.now() - lb) / 864e5) : -1;
-  const Row = ({ ok, title, sub, act }: { ok: boolean | undefined; title: string; sub: string; act?: any }) => (
-    <div class="orow"><span class={"ok-dot" + (ok ? " ok" : ok === false ? " no" : "")}>{ok ? "✓" : ok === false ? "!" : "·"}</span><div><b>{title}</b><small>{sub}</small>{act}</div></div>
-  );
   return (
     <section>
       <h3>Offline & storage</h3>
@@ -229,8 +242,9 @@ function OfflinePanel() {
         act={!info.persisted && navigator.storage?.persist ? <button class="btn sm ghost" onClick={async () => { await navigator.storage.persist(); refresh(); }}>Ask now</button> : null} />
       </>}
       <Row ok={dictInfo.entries > 0} title={"Dictionary: " + (dictInfo.full ? "full" : "common words")} sub={dictInfo.entries ? `${dictInfo.entries.toLocaleString()} entries on this device.` : "Loading…"} />
+      <Row ok={mt.ready || undefined} title={"Offline translation: " + (mt.ready ? "ready" : "not downloaded")} sub={mt.ready ? "Rough Japanese to English without internet." : `Optional, ${MT_MB} MB. Rough Japanese to English without internet.`} act={mt.ready ? null : <MTControl />} />
       {isNative ? <Row ok={!!nativeInfo?.tts?.ok && !basicOnly()} title={"Japanese voice: " + (voiceName() || "none")} sub={!nativeInfo?.tts?.ok ? "No Japanese text-to-speech voice found. See Voice below." : basicOnly() ? "May need internet. Install the Japanese voice data (see Voice below) to use it offline." : "Installed on the phone, works offline."} />
-      : <Row ok={!!v && !basicOnly()} title={"Japanese voice: " + (v ? v.name : "none")} sub={!v ? "No Japanese voice found. Read aloud won't work." : basicOnly() ? (IOS ? "Works offline. For a nicer one: iPhone Settings → Accessibility → Spoken Content → Voices → Japanese → Kyoko or Otoya (Enhanced)." : "Works offline. Your system may offer better Japanese voices to download.") : "High-quality voice, works offline."} />}
+      : <Row ok={!!v && !basicOnly()} title={"Japanese voice: " + (v ? v.name : "none")} sub={!v ? "No Japanese voice found. Read aloud won't work." : basicOnly() ? (IOS ? "Works offline. For a nicer one: iPhone Settings → Accessibility → Read & Speak (Spoken Content before iOS 26) → Voices → Japanese, and download an Enhanced voice." : "Works offline. Your system may offer better Japanese voices to download.") : "High-quality voice, works offline."} />}
       <Row ok={true} title={`${info.lessons.length} lessons, ${files.length} saved video/audio file${files.length === 1 ? "" : "s"}`} sub={(info.use || "") + ". Transcripts, words and stats work offline; YouTube video and Claude need internet."} />
       <Row ok={days >= 0 && days < 14} title={"Backup: " + (days < 0 ? "never" : days === 0 ? "today" : days + " days ago")} sub={"Your progress lives on this device. A backup file " + (isNative ? "(in Downloads or Google Drive)" : "(in Files or iCloud Drive)") + " brings it back on a new phone."}
         act={<button class="btn sm ghost" onClick={async () => { toast(await exportBackup()); tick(n => n + 1); }}>Back up now</button>} />
@@ -254,7 +268,7 @@ function DownloaderSection() {
       <p class="muted small">Share a YouTube video to 日本語 Hub, or open a YouTube lesson and tap ⬇ Save offline. The video and its Japanese subtitles are saved inside this app only.</p>
       <div class="seg small-seg">{([["480", "480p"], ["720", "720p"], ["audio", "Audio only"]] as const).map(([k, l]) =>
         <button class={st.dlQuality === k ? "on" : ""} onClick={() => commit(s => { s.settings = { ...s.settings, dlQuality: k }; })}>{l}</button>)}</div>
-      <p class="muted small">480p is plenty for study and uses about 5–8 MB per 10 minutes; audio only is about 1 MB per minute.</p>
+      <p class="muted small">480p is plenty for study and uses roughly 3–8 MB per minute; audio only is about 1 MB per minute.</p>
       <div class="row wrap"><span class="muted small">Downloader (yt-dlp) {v || "…"}</span><button class="btn sm ghost" disabled={busy} onClick={upd}>{busy ? "Updating…" : "Update now"}</button></div>
       <p class="muted small">YouTube changes often. The app checks for a new downloader once a day on Wi-Fi; if downloads start failing, tap Update now.</p>
     </section>
@@ -278,7 +292,7 @@ function PrivacySection() {
       <ul class="small privacy">
         <li>Your progress, words, lessons and saved videos are stored only on this device. There are no accounts, ads or analytics.</li>
         <li>Keys and tokens (Claude, Google voice, WaniKani) stay on this device and are only sent to the service they belong to.</li>
-        <li>Data leaves the device only when you use a feature that needs it: Claude features send lesson text to Anthropic, sync sends your progress to your own Supabase project, and YouTube lessons load from YouTube.</li>
+        <li>Data leaves the device only when you use a feature that needs it: Claude features send lesson text to Anthropic, the neural voice sends the sentence to Google, sync sends your progress to your own Supabase project, and YouTube lessons load from YouTube. Offline translation happens on the device.</li>
         <li>Backup files contain your progress and lessons but never your keys.</li>
       </ul>
       {!sure ? <button class="btn sm ghost" onClick={() => setSure(true)}>Erase everything on this device…</button> : (
