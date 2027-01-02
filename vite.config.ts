@@ -37,12 +37,12 @@ export default defineConfig({
     preact(),
     csp(),
     VitePWA({
-      registerType: "prompt",
+      registerType: "autoUpdate",
       includeAssets: ["icon.svg", "apple-touch-icon.png"],
       manifest: {
         name: beta ? "日本語 Hub β" : "日本語 Hub",
         short_name: beta ? "日本語 β" : "日本語",
-        description: "Grammar, speaking and review for the road to JLPT N2, with WaniKani and Anki in one place.",
+        description: "Grammar from N5 to N1, a reader, speaking and reviews, with WaniKani and Anki in one place.",
         theme_color: "#14193a",
         background_color: "#0c1024",
         display: "standalone",

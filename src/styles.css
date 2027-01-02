@@ -68,8 +68,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); }
 .task-b { flex: 1; display: flex; flex-direction: column; min-width: 0; } .task-b small { color: var(--mute); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 
-.levels { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; scrollbar-width: none; }
-.lvl { flex: none; position: relative; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px; display: flex; flex-direction: column; align-items: flex-start; cursor: pointer; min-width: 92px; }
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 4px 0 10px; }
+.lvl { flex: none; position: relative; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px; display: flex; flex-direction: column; align-items: flex-start; cursor: pointer; min-width: 0; }
 .lvl small { color: var(--mute); } .lvl i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--good); }
 .lvl.on { border-color: var(--accent); background: var(--card2); }
 .unit { margin: 18px 0 28px; } .unit header { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 14px; border-radius: 14px; background: linear-gradient(90deg, #2a2f78, #1d2253); font-weight: 700; } .unit header small { color: var(--mute); }

@@ -40,13 +40,27 @@ const openImport = (t: string) => { location.hash = "#read/import?" + new URLSea
   } else {
     // Ask every launch: Safari decides case by case, and says yes more readily to apps on the Home Screen.
     navigator.storage?.persisted?.().then(p => { if (!p) navigator.storage.persist?.(); });
-    // Updates download quietly and switch in while the app is in the background, never in the middle of a lesson.
-    let ready = false;
-    const update = registerSW({
+    // Updates download by themselves and switch in when the app opens or goes to the background, never in the
+    // middle of a lesson. (Earlier versions waited to be asked, so an app that was never fully closed kept the old version.)
+    let shownAt = Date.now(), pending = false, lastCheck = Date.now();
+    let reg: ServiceWorkerRegistration | undefined;
+    const justOpened = () => Date.now() - shownAt < 10_000;
+    registerSW({
       immediate: true,
-      onNeedRefresh() { ready = true; toast("A new version is ready.", { label: "Restart", fn: () => update(true) }); },
+      onRegisteredSW(_url, r) { reg = r; },
+      onNeedReload() {
+        if (document.visibilityState === "hidden" || justOpened()) location.reload();
+        else if (!pending) { pending = true; toast("A new version is ready.", { label: "Restart", fn: () => location.reload() }); }
+      },
     });
-    document.addEventListener("visibilitychange", () => { if (ready && document.visibilityState === "hidden") update(true); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") { if (pending) location.reload(); return; }
+      shownAt = Date.now();
+      // A Home Screen app coming back from the background doesn't reload, so check for a new version here too.
+      if (navigator.onLine && Date.now() - lastCheck > 30 * 60_000) { lastCheck = Date.now(); reg?.update().catch(() => {}); }
+    });
+    // A part of the old version that's no longer on the server (after an update): start fresh instead of failing.
+    addEventListener("vite:preloadError" as any, () => location.reload());
   }
   startAuto();
 })();
