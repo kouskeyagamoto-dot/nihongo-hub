@@ -3,31 +3,40 @@
 // Runs in GitHub Actions (.github/workflows/net.yml) with no packages installed. Usage: node scripts/net.mjs public/net.json
 import { readFile, writeFile } from "node:fs/promises";
 
-/** id, name shown in the app, the host links must point to, feed addresses to try in order, and how closely the site fits (added to each score). */
-export const SOURCES = [
-  ["nlab", "ねとらぼ", "itmedia.co.jp", ["https://rss.itmedia.co.jp/rss/2.0/netlab.xml"], 2],
-  ["kaiyou", "KAI-YOU", "kai-you.net", ["https://kai-you.net/contents/feed.rss", "https://kai-you.net/feed", "https://kai-you.net/rss"], 2],
-  ["withnews", "withnews", "withnews.jp", ["https://withnews.jp/rss/consumer/new.rdf", "https://withnews.jp/rss/all/new.rdf"], 2],
-  ["jcast", "J-CASTニュース", "j-cast.com", ["https://www.j-cast.com/index.xml", "https://www.j-cast.com/trend/index.xml"], 0],
-  ["rocket", "ロケットニュース24", "rocketnews24.com", ["https://rocketnews24.com/feed/"], 1],
-  ["iwatch", "INTERNET Watch", "impress.co.jp", ["https://internet.watch.impress.co.jp/data/rss/1.0/iw/feed.rdf"], 0],
-  ["itnews", "ITmedia NEWS", "itmedia.co.jp", ["https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml"], 0],
-  ["kotobaplus", "毎日ことばplus", "mainichi-kotoba.jp", ["https://salon.mainichi-kotoba.jp/feed", "https://salon.mainichi-kotoba.jp/archives/feed"], 4],
-  ["kotobaken", "ことば研究館", "kotobaken.jp", ["https://kotobaken.jp/feed/", "https://kotobaken.jp/feed"], 4],
-  ["sanseido", "三省堂 ことばのコラム", "sanseido-publ.co.jp", ["https://dictionary.sanseido-publ.co.jp/feed", "https://dictionary.sanseido-publ.co.jp/column/feed"], 4],
-  ["dpz", "デイリーポータルZ", "dailyportalz.jp", ["https://dailyportalz.jp/feed/headline"], 2],
-  ["realsound", "Real Sound テック", "realsound.jp", ["https://realsound.jp/tech/feed", "https://realsound.jp/tech/index.xml"], 1],
-  ["gakumado", "マイナビ学生の窓口", "mynavi.jp", ["https://gakumado.mynavi.jp/feed", "https://gakumado.mynavi.jp/rss"], 2],
-  ["denfami", "電ファミニコゲーマー", "denfaminicogamer.jp", ["https://news.denfaminicogamer.jp/feed"], 0],
-  ["nhk", "NHK", "nhk", ["https://news.web.nhk/n-data/conf/na/rss/cat0.xml", "https://www.nhk.or.jp/rss/news/cat0.xml"], 0],
-  ["numan", "numan", "numan.tokyo", ["https://numan.tokyo/feed"], 1],
+/** Feeds read in full: address, and how many days back counts as new (language sites post rarely). */
+export const FEEDS = [
+  ["https://kotoba.ninjal.ac.jp/feed/", 45],
+  ["https://kai-you.net/contents/feed.rss", 9],
+  ["https://oggi.jp/feed", 9],
+  ["https://bunshun.jp/list/feed/rss", 9],
+  ["https://president.jp/list/rss", 9],
+  ["https://realsound.jp/tech/feed", 9],
+  ["https://news.denfaminicogamer.jp/feed", 9],
+  ["https://rocketnews24.com/feed/", 9],
+  ["https://dailyportalz.jp/feed/headline", 9],
+  ["https://www.j-cast.com/index.xml", 9],
+  ["https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml", 9],
+  ["https://internet.watch.impress.co.jp/data/rss/1.0/iw/feed.rdf", 9],
+  ["https://numan.tokyo/rss", 21],
+  // Hatena Bookmark's keyword feeds: pages people saved lately whose title has the word. Only links to SITES below are kept.
+  ...["若者言葉", "流行語", "新語", "ネットスラング", "ネットミーム", "ネット用語", "日本語 誤用", "方言", "Z世代 言葉", "死語"]
+    .map(q => [`https://b.hatena.ne.jp/q/${encodeURIComponent(q)}?mode=rss&sort=recent&target=title&users=1`, 35]),
 ];
+/** The only sites a headline may link to, with the name shown in the app: news and language sites with editors. */
+export const SITES = {
+  "kotoba.ninjal.ac.jp": "国立国語研究所", "dictionary.sanseido-publ.co.jp": "三省堂", "bunka.go.jp": "文化庁", "salon.mainichi-kotoba.jp": "毎日ことばplus", "japanknowledge.com": "JapanKnowledge",
+  "kai-you.net": "KAI-YOU", "nlab.itmedia.co.jp": "ねとらぼ", "itmedia.co.jp": "ITmedia", "withnews.jp": "withnews", "j-cast.com": "J-CASTニュース", "rocketnews24.com": "ロケットニュース24", "dailyportalz.jp": "デイリーポータルZ",
+  "oricon.co.jp": "ORICON NEWS", "nippon.com": "nippon.com", "huffingtonpost.jp": "ハフポスト", "sankei.com": "産経新聞", "businessinsider.jp": "Business Insider", "resemom.jp": "リセマム", "shueisha.online": "集英社オンライン",
+  "bunshun.jp": "文春オンライン", "gendai.media": "現代ビジネス", "president.jp": "PRESIDENT Online", "toyokeizai.net": "東洋経済オンライン", "diamond.jp": "ダイヤモンド・オンライン",
+  "oggi.jp": "Oggi.jp", "precious.jp": "Precious.jp", "dime.jp": "＠DIME", "hugkum.sho.jp": "HugKum", "news.mynavi.jp": "マイナビニュース", "gakumado.mynavi.jp": "マイナビ学生の窓口",
+  "webtan.impress.co.jp": "Web担当者Forum", "internet.watch.impress.co.jp": "INTERNET Watch", "game.watch.impress.co.jp": "GAME Watch", "realsound.jp": "Real Sound", "numan.tokyo": "numan", "dengekionline.com": "電撃オンライン", "news.denfaminicogamer.jp": "電ファミニコゲーマー", "news.nicovideo.jp": "ニコニコニュース",
+};
 
 // Words that mark a headline as being about slang or net culture, by how strongly they do.
-const STRONG = /流行語|新語|若者言葉|若者ことば|スラング|ネット用語|ネットミーム|ミーム|死語|造語|略語|方言|言い回し|語源|誤用|辞書|辞典|国語|日本語|ことば|言葉|タメ口|敬語|絵文字|顔文字|構文|[「『][^」』]{1,14}[」』](って何|とは|の意味|の使い方)/;
-const MID = /Z世代|α世代|若者|SNS|バズ|話題|TikTok|インスタ|LINE|YouTube|ショート動画|推し|界隈|炎上|ネット文化|オタク|トレンド|流行|高校生|大学生|投稿|配信|VTuber|ニコニコ|あるある|共感|ハッシュタグ|ネットの反応|ポスト/;
+const STRONG = /流行語|新語|若者言葉|若者ことば|スラング|ネット用語|ミーム|死語|造語|略語|方言|言い回し|語源|誤用|辞書|辞典|国語|日本語|言葉遣い|言葉づかい|タメ口|敬語|絵文字|顔文字|構文|[「『][^」』]{1,14}[」』](って何|とは|の意味|の使い方)|(ことば|言葉)(の意味|とは|ランキング|たち|一覧|が流行)/;
+const MID = /Z世代|α世代|若者|高校生|SNS|バズ|TikTok|LINE|ショート動画|推し|界隈|ネット文化|オタク|トレンド|話題|ネットの反応|由来|意味/;
 // Kept out: this page is for language practice, so no crime, deaths, disasters, party politics or adult topics.
-const SKIP = /死去|死亡|死者|遺体|殺|逮捕|容疑|起訴|裁判|判決|強盗|暴行|虐待|わいせつ|性的|性暴力|セクシー|グラビア|水着|下着|アダルト|エロ|R18|18禁|風俗|不倫|自殺|地震|津波|戦争|空爆|ミサイル|選挙|政党|自民|立憲|首相|訃報|事故|薬物|詐欺|流出|障害発生|脆弱性|セール|%オフ|％オフ|割引|PR[：:】]|【PR/;
+const SKIP = /死去|死亡|死者|遺体|殺|56す|逮捕|容疑|起訴|裁判|判決|強盗|暴行|虐待|わいせつ|性的|性暴力|性加害|セクシー|グラビア|水着|下着|アダルト|エロ|R-?18|18禁|風俗|淫夢|INMU|下ネタ|童貞|セックス|不倫|自殺|地震|津波|戦争|空爆|ミサイル|選挙|政党|政権|議員|大臣|首相|自民|立憲|維新|参院|衆院|訃報|薬物|詐欺|脆弱性|セール|%オフ|％オフ|割引|PR[：:】]|【PR|英語(の|圏|スラング)|韓国/;
 
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 const text = s => (s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => e[0] === "#"
@@ -43,18 +52,22 @@ export function parseFeed(xml) {
     d: Date.parse(text(tag(x, "pubDate") || tag(x, "dc:date") || tag(x, "published") || tag(x, "updated"))) || 0,
   }));
 }
-/** A plain https link on the source's own site, without tracking parameters; anything else is dropped. */
-export function cleanUrl(u, host) {
+/** The address as a plain https link plus the site's name, or null if the site isn't on the list. Tracking parameters are removed. */
+export function site(u) {
   try {
     const x = new URL(u);
-    if (x.protocol !== "https:" && x.protocol !== "http:") return "";
-    if (x.username || x.port || !(x.hostname === host || x.hostname.endsWith("." + host))) return "";
+    if (!/^https?:$/.test(x.protocol) || x.username || x.port) return null;
+    const host = Object.keys(SITES).filter(h => x.hostname === h || x.hostname.endsWith("." + h)).sort((a, b) => b.length - a.length)[0];
+    if (!host) return null;
     x.protocol = "https:"; x.hash = "";
-    for (const k of [...x.searchParams.keys()]) if (/^(utm_|ref|from|rss|fm)/i.test(k)) x.searchParams.delete(k);
-    return x.href.length <= 300 ? x.href : "";
-  } catch { return ""; }
+    for (const k of [...x.searchParams.keys()]) if (/^(utm_|ref|from|rss|fm|display|rl_id)/i.test(k)) x.searchParams.delete(k);
+    return x.href.length <= 300 ? { u: x.href, s: SITES[host] } : null;
+  } catch { return null; }
 }
-export const score = (t, base) => SKIP.test(t) || !/[\u3040-\u30ff]/.test(t) ? -1 : (STRONG.test(t) ? 6 : 0) + (MID.test(t) ? 3 : 0) + base;
+/** How well a headline fits; below 6 it isn't about language or net culture. */
+export const score = t => SKIP.test(t) || !/[\u3040-\u30ff]/.test(t) ? -1 : (STRONG.test(t) ? 6 : 0) + (MID.test(t) ? 3 : 0);
+/** Same story under a shortened or decorated title counts as a repeat. */
+const same = t => t.normalize("NFKC").replace(/[\s\p{P}\p{S}]/gu, "").slice(0, 22);
 /** Monday of the week, Japan time, as YYYY-MM-DD. */
 export const weekOf = ms => { const d = new Date(ms + 9 * 3600e3); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
 
@@ -67,34 +80,32 @@ async function read(url) {
   return new TextDecoder(enc).decode(buf);
 }
 
-export async function collect(now = Date.now()) {
-  const report = [], all = [];
-  await Promise.all(SOURCES.map(async ([id, name, host, urls, base]) => {
-    let why = "";
-    for (const url of urls) {
-      try {
-        const items = parseFeed(await read(url)).map(i => ({ ...i, t: i.t.slice(0, 140), u: cleanUrl(i.u, host) })).filter(i => i.t && i.u && (!i.d || (i.d > now - 10 * 864e5 && i.d < now + 864e5)));
-        const good = items.map(i => ({ ...i, s: id, k: score(i.t, base) })).filter(i => i.k >= 4).sort((a, b) => b.k - a.k || b.d - a.d).slice(0, 4);
-        all.push(...good); report.push({ id, name, ok: true, seen: items.length, kept: good.length, url }); return;
-      } catch (e) { why += `${url} ${String(e.cause?.code || e.message).slice(0, 60)}; `; }
-    }
-    report.push({ id, name, ok: false, why });
+export async function collect(now = Date.now(), old = []) {
+  const all = [], report = [];
+  await Promise.all(FEEDS.map(async ([url, days]) => {
+    const name = decodeURIComponent(url).replace(/^https:\/\/(www\.)?/, "").slice(0, 40);
+    try {
+      const items = parseFeed(await read(url)).filter(i => i.t && i.d > now - days * 864e5 && i.d < now + 864e5);
+      const good = items.map(i => ({ ...i, t: i.t.replace(/\s*[|｜]\s*[^|｜]{1,30}$/, "").slice(0, 140), ...(site(i.u) || { u: "" }), k: url.includes("ninjal") && !SKIP.test(i.t) ? 6 : score(i.t) })).filter(i => i.u && i.k >= 6);
+      all.push(...good); report.push(`ok   ${name}: ${items.length} recent, ${good.length} fit`);
+    } catch (e) { report.push(`FAIL ${name}: ${String(e.cause?.code || e.message).slice(0, 80)}`); }
   }));
-  const seen = new Set();
-  const items = all.sort((a, b) => b.k - a.k || b.d - a.d).filter(i => !seen.has(i.u) && !seen.has(i.t) && seen.add(i.u) && seen.add(i.t)).slice(0, 24)
-    .map(i => ({ t: i.t, u: i.u, s: i.s, d: new Date((i.d || now) + 9 * 3600e3).toISOString().slice(0, 10) }));
-  return { items, report: report.sort((a, b) => a.id.localeCompare(b.id)) };
+  // Best fit first, nothing shown in an earlier week, at most four from one site.
+  const seen = new Set(old.flatMap(w => w.items.flatMap(i => [i.u, same(i.t)]))), per = {};
+  const items = all.sort((a, b) => b.k - a.k || b.d - a.d).filter(i => {
+    if (seen.has(i.u) || seen.has(same(i.t)) || (per[i.s] || 0) >= 4) return false;
+    seen.add(i.u); seen.add(same(i.t)); per[i.s] = (per[i.s] || 0) + 1; return true;
+  }).slice(0, 18).sort((a, b) => b.d - a.d).map(i => ({ t: i.t, u: i.u, s: i.s, d: new Date(i.d + 9 * 3600e3).toISOString().slice(0, 10) }));
+  return { items, report: report.sort() };
 }
 
 if (process.argv[1]?.endsWith("net.mjs")) {
-  const file = process.argv[2] || "public/net.json", now = Date.now();
-  const { items, report } = await collect(now);
-  for (const r of report) console.log(r.ok ? `ok   ${r.id}: ${r.seen} recent, kept ${r.kept}` : `FAIL ${r.id}: ${r.why}`);
-  if (items.length < 5) { console.error(`Only ${items.length} headlines found, so last week's page stays.`); process.exit(1); }
-  const old = await readFile(file, "utf8").then(JSON.parse).catch(() => ({ weeks: [] }));
-  const w = weekOf(now);
-  const weeks = [{ w, items }, ...old.weeks.filter(x => x.w !== w)].slice(0, 6);
-  await writeFile(file, JSON.stringify({ at: new Date(now).toISOString(), src: Object.fromEntries(SOURCES.map(s => [s[0], s[1]])), weeks }, null, 1) + "\n");
-  if (process.argv[3]) await writeFile(process.argv[3], JSON.stringify(report, null, 1));
+  const file = process.argv[2] || "public/net.json", now = Date.now(), w = weekOf(now);
+  const old = (await readFile(file, "utf8").then(JSON.parse).catch(() => ({ weeks: [] }))).weeks.filter(x => x.w !== w);
+  const { items, report } = await collect(now, old);
+  console.log(report.join("\n"));
+  if (process.argv[3]) await writeFile(process.argv[3], report.join("\n") + "\n");
+  if (items.length < 3) { console.error(`Only ${items.length} new headlines, so the page stays as it is.`); process.exit(1); }
+  await writeFile(file, JSON.stringify({ at: new Date(now).toISOString(), weeks: [{ w, items }, ...old].slice(0, 6) }, null, 1) + "\n");
   console.log(`${items.length} headlines for the week of ${w}`);
 }
