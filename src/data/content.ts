@@ -1,6 +1,8 @@
 import a from "./content-n5n4";
 import b from "./content-n3";
 import c from "./content-kg";
+import d from "./content-n2";
+import e1 from "./content-n1";
 import { BY_ID } from "./grammar";
 
 export interface Example {
@@ -37,7 +39,7 @@ function splitE(line: string): string[] {
 }
 
 export const LESSONS: Record<string, Lesson> = {};
-for (const block of (a + b + c).split(/\n\s*\n/)) {
+for (const block of (a + b + c + d + e1).split(/\n\s*\n/)) {
   const lines = block.trim().split("\n").map(l => l.trim()).filter(Boolean);
   if (!lines.length || !BY_ID[lines[0]]) continue;
   const L: Lesson = { x: "", f: "", ex: [] };

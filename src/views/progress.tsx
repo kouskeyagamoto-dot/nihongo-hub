@@ -61,7 +61,7 @@ export function Progress() {
 
       <h3>Grammar by level</h3>
       <div class="bars">
-        {(["n5", "n4", "n3", "kg", "n2"] as Level[]).map(l => {
+        {(["n5", "n4", "n3", "kg", "n2", "n1"] as Level[]).map(l => {
           const all = POINTS.filter(p => p.s === l); const n = all.filter(p => S.learned[p.id]).length;
           return <div class="barrow"><span>{LEVELS[l]}</span><div class="bar"><i style={{ width: (100 * n / all.length) + "%" }} /></div><small>{n}/{all.length}</small></div>;
         })}

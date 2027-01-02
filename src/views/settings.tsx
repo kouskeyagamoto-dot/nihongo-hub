@@ -87,7 +87,7 @@ export function Settings() {
       <section>
         <h3>Claude (optional)</h3>
         <Secret label="Anthropic API key" k="anthropic" />
-        <p class="muted small">Only used for translations, free conversation, speaking feedback and writing N2 lessons. Everything else runs offline. The key stays on this device: it isn't synced, backed up or sent anywhere except Anthropic.</p>
+        <p class="muted small">Only used for translations, free conversation and speaking feedback. Every grammar lesson, N5 to N1, is built in, and everything else runs offline. The key stays on this device: it isn't synced, backed up or sent anywhere except Anthropic.</p>
         <p class="tip">Safest setup: in the Claude Console, make a separate workspace for this app with a monthly spend limit, and use a key from it. If the key ever leaks, the damage is capped, and you can revoke it there.</p>
       </section>
 

@@ -272,11 +272,105 @@ kg|申(もう)し訳(わけ)ございませんが|cushion: I'm very sorry, but
 kg|差(さ)し支(つか)えなければ|cushion: if it's no trouble
 kg|お忙(いそが)しいところ恐縮(きょうしゅく)ですが|cushion: sorry to bother you when busy
 kg|よろしければ|cushion: if you'd like
-kg|内(うち)と外(そと)|humbling your own side to outsiders`;
+kg|内(うち)と外(そと)|humbling your own side to outsiders
+n1|〜あっての|only possible because of
+n1|〜いかんで・〜いかんによらず|depending on / regardless of
+n1|〜う(よう)が|no matter
+n1|〜うが〜まいが|whether or not
+n1|〜かたがた|while also (visiting)
+n1|〜かたわら|alongside (main work)
+n1|〜がてら|while (on the way)
+n1|〜が早(はや)いか|no sooner than
+n1|〜からある|as much as (size)
+n1|〜きらいがある|a tendency to (bad)
+n1|〜極(きわ)まる・〜極まりない|extremely
+n1|〜ごとき・〜ごとく|like / as
+n1|〜こととて|since (apologising)
+n1|〜ことなしに|without
+n1|〜始末(しまつ)だ|ended up (bad)
+n1|〜ずくめ|nothing but
+n1|〜ずにはおかない|will surely (make)
+n1|〜ずにはすまない|can't get away without
+n1|〜そばから|as soon as (again)
+n1|〜だに|even (just thinking)
+n1|〜たりとも|not even one
+n1|〜たる|as a (worthy)
+n1|〜つ〜つ|back and forth
+n1|〜であれ|whatever / whether
+n1|〜てからというもの|ever since (changed)
+n1|〜でなくてなんだろう|if not ... what is
+n1|〜てやまない|never stop (wishing)
+n1|〜と相(あい)まって|combined with
+n1|〜とあって|since (special situation)
+n1|〜とあれば|if it's for
+n1|〜といい〜といい|both ... and
+n1|〜というところだ|at most / roughly
+n1|〜といえども|even though
+n1|〜といったらない|indescribably
+n1|〜と思(おも)いきや|just when I thought
+n1|〜ときたら|as for (complaint)
+n1|〜ところを|when (you're busy)
+n1|〜とはいえ|although
+n1|〜とばかりに|as if to say
+n1|〜ともなると|once it comes to
+n1|〜ないまでも|even if not
+n1|〜ないものでもない|not impossible
+n1|〜ながらに|while remaining / since
+n1|〜なくして(は)|without (impossible)
+n1|〜なしに|without
+n1|〜ならでは|unique to
+n1|〜なり|as soon as
+n1|〜なりに|in one's own way
+n1|〜にあって|in (a situation)
+n1|〜に至(いた)って|only when it reached
+n1|〜に至るまで|down to / even
+n1|〜にかかわる|affecting (serious)
+n1|〜にかたくない|easy to (imagine)
+n1|〜に即(そく)して|in line with (facts)
+n1|〜にたえない|can't bear / deeply
+n1|〜に足(た)る|worthy of
+n1|〜にひきかえ|in contrast to
+n1|〜にもまして|more than
+n1|〜の至(いた)り|utmost
+n1|〜の極(きわ)み|height of
+n1|〜はおろか|let alone
+n1|〜ばこそ|precisely because
+n1|〜ばそれまでだ|that's the end of it
+n1|〜べからず|must not (signs)
+n1|〜べく|in order to
+n1|〜まじき|unbecoming of
+n1|〜までだ・〜までのことだ|will just / only
+n1|〜まみれ|covered in
+n1|〜めく|show signs of
+n1|〜もさることながら|not only ... but even more
+n1|〜ものを|if only (regret)
+n1|〜や否(いな)や|the moment
+n1|〜ゆえ(に)|because (formal)
+n1|〜をおいて|other than (no one but)
+n1|〜を限(かぎ)りに|as of (the last time)
+n1|〜を皮切(かわき)りに|starting with
+n1|〜をもって|with / as of
+n1|〜をものともせず|undaunted by
+n1|〜を余儀(よぎ)なくされる|be forced to
+n1|〜をよそに|ignoring
+n1|〜んがため|in order to (formal)
+n1|〜んばかり|as if about to
+n1|〜ずじまい|never got to
+n1|〜とて|even / even if
+n1|〜にして|only at / even
+n1|〜を禁(きん)じ得(え)ない|can't help (feeling)
+n1|〜手前(てまえ)|since (to save face)
+n1|〜ともなく|without meaning to
+n1|〜にはあたらない|no need to
+n1|〜を踏(ふ)まえて|taking into account
+n1|〜なりとも|at least a little
+n1|〜だの〜だの|things like (complaint)
+n1|〜ではあるまいし|it's not as if
+n1|〜ならいざしらず|it's one thing if`;
 
-export type Level = "n5" | "n4" | "n3" | "n2" | "kg";
+export type Level = "n5" | "n4" | "n3" | "n2" | "n1" | "kg";
 export interface Point { id: string; s: Level; p: string; m: string; n: number }
-export const LEVELS: Record<Level, string> = { n5: "N5 review", n4: "N4", n3: "N3", n2: "N2", kg: "Keigo" };
+export const LEVELS: Record<Level, string> = { n5: "N5 review", n4: "N4", n3: "N3", n2: "N2", n1: "N1", kg: "Keigo" };
 
 const cnt: Record<string, number> = {};
 export const POINTS: Point[] = GR.split("\n").map((l, i) => {

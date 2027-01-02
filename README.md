@@ -1,13 +1,13 @@
 # 日本語 Hub
 
-A study app for the road from N4 to N2. It covers grammar lessons, spaced-repetition reviews and speaking practice, and it tracks your WaniKani and Anki work alongside them. It's an installable web app that works offline once loaded.
+A study app for the road from N4 to N1. It covers grammar lessons, spaced-repetition reviews and speaking practice, and it tracks your WaniKani and Anki work alongside them. It's an installable web app that works offline once loaded.
 
 **Open it:** https://kouskeyagamoto-dot.github.io/nihongo-hub/. On a phone, use the browser's *Add to Home Screen* to install it, then open it once while online so it's saved for offline use. New features are tried out first on the `beta-reader` branch, published at [/beta/](https://kouskeyagamoto-dot.github.io/nihongo-hub/beta/).
 
 ## What's in it
 
 - **Today**: one checklist for Anki, WaniKani, grammar reviews, new grammar and speaking, plus a streak and a daily XP goal.
-- **Learn**: a path through 274 grammar points (N5 review, N4, N3, keigo, N2). Each lesson has an explanation, the form and examples you can play, then a short check. There's a daily limit on new points (3 by default).
+- **Learn**: a path through 368 grammar points (N5 review, N4, N3, keigo, N2, N1), every one with a built-in lesson. Each lesson has an explanation, the form and examples you can play, then a short check. There's a daily limit on new points (3 by default).
 - **Review**: FSRS scheduling with Hard / Good / Easy, and the next interval shown on each button.
   - A missed card comes back a few cards later in the same session, then again 10 minutes later.
   - One-letter slips count as right.
@@ -42,7 +42,7 @@ Everything is stored on the device. **Back up now** saves one file with your pro
 
 What needs internet: YouTube playback, Claude features, the WaniKani/Anki imports and sync. Everything else (reading, the dictionary, word tracking, reviews, lessons, role-plays, read-aloud with the device voice, saved video/audio) works offline.
 
-Lessons for N5, N4, N3 and keigo are built in, so they work offline. N2 points can have a lesson written by Claude if you add a key, and that lesson is cached.
+Lessons for every level, N5 to N1 and keigo, are built in, so they all work offline without a Claude key.
 
 ## Dictionary
 
@@ -65,7 +65,7 @@ The web app can also run inside a companion Android app (kept separately) that a
 All of these are optional and stay on the device. They are never synced.
 
 - **WaniKani** personal access token (read-only is enough): shows your level and queue.
-- **Anthropic** API key: free conversation, speaking feedback and N2 lessons.
+- **Anthropic** API key: translations, free conversation and speaking feedback.
 - **Google Cloud TTS** key: the neural voice.
 
 ## Anki
