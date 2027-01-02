@@ -1,0 +1,120 @@
+[
+ {
+  "id": "denfami",
+  "name": "電ファミニコゲーマー",
+  "ok": true,
+  "seen": 50,
+  "kept": 0,
+  "url": "https://news.denfaminicogamer.jp/feed"
+ },
+ {
+  "id": "dpz",
+  "name": "デイリーポータルZ",
+  "ok": true,
+  "seen": 30,
+  "kept": 0,
+  "url": "https://dailyportalz.jp/feed/headline"
+ },
+ {
+  "id": "gakumado",
+  "name": "マイナビ学生の窓口",
+  "ok": false,
+  "why": "https://gakumado.mynavi.jp/feed HTTP 404; https://gakumado.mynavi.jp/rss HTTP 404; "
+ },
+ {
+  "id": "itnews",
+  "name": "ITmedia NEWS",
+  "ok": true,
+  "seen": 50,
+  "kept": 0,
+  "url": "https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml"
+ },
+ {
+  "id": "iwatch",
+  "name": "INTERNET Watch",
+  "ok": true,
+  "seen": 20,
+  "kept": 0,
+  "url": "https://internet.watch.impress.co.jp/data/rss/1.0/iw/feed.rdf"
+ },
+ {
+  "id": "jcast",
+  "name": "J-CASTニュース",
+  "ok": true,
+  "seen": 37,
+  "kept": 0,
+  "url": "https://www.j-cast.com/index.xml"
+ },
+ {
+  "id": "kaiyou",
+  "name": "KAI-YOU",
+  "ok": true,
+  "seen": 20,
+  "kept": 4,
+  "url": "https://kai-you.net/contents/feed.rss"
+ },
+ {
+  "id": "kotobaken",
+  "name": "ことば研究館",
+  "ok": true,
+  "seen": 0,
+  "kept": 0,
+  "url": "https://kotobaken.jp/feed/"
+ },
+ {
+  "id": "kotobaplus",
+  "name": "毎日ことばplus",
+  "ok": false,
+  "why": "https://salon.mainichi-kotoba.jp/feed HTTP 404; https://salon.mainichi-kotoba.jp/archives/feed HTTP 404; "
+ },
+ {
+  "id": "nhk",
+  "name": "NHK",
+  "ok": true,
+  "seen": 7,
+  "kept": 0,
+  "url": "https://news.web.nhk/n-data/conf/na/rss/cat0.xml"
+ },
+ {
+  "id": "nlab",
+  "name": "ねとらぼ",
+  "ok": true,
+  "seen": 0,
+  "kept": 0,
+  "url": "https://rss.itmedia.co.jp/rss/2.0/netlab.xml"
+ },
+ {
+  "id": "numan",
+  "name": "numan",
+  "ok": false,
+  "why": "https://numan.tokyo/feed HTTP 404; "
+ },
+ {
+  "id": "realsound",
+  "name": "Real Sound テック",
+  "ok": true,
+  "seen": 10,
+  "kept": 1,
+  "url": "https://realsound.jp/tech/feed"
+ },
+ {
+  "id": "rocket",
+  "name": "ロケットニュース24",
+  "ok": true,
+  "seen": 20,
+  "kept": 0,
+  "url": "https://rocketnews24.com/feed/"
+ },
+ {
+  "id": "sanseido",
+  "name": "三省堂 ことばのコラム",
+  "ok": false,
+  "why": "https://dictionary.sanseido-publ.co.jp/feed UNABLE_TO_VERIFY_LEAF_SIGNATURE; https://dictionary.sanseido-publ.co.jp/column/feed UNABLE_TO_VERIFY_LEAF_SIGNATURE; "
+ },
+ {
+  "id": "withnews",
+  "name": "withnews",
+  "ok": false,
+  "why": "https://withnews.jp/rss/consumer/new.rdf HTTP 404; https://withnews.jp/rss/all/new.rdf HTTP 404; "
+ }
+]
