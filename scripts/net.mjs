@@ -36,7 +36,7 @@ export const SITES = {
 const STRONG = /流行語|新語|若者言葉|若者ことば|スラング|ネット用語|ミーム|死語|造語|略語|方言|言い回し|語源|誤用|辞書|辞典|国語|日本語|言葉遣い|言葉づかい|タメ口|敬語|絵文字|顔文字|構文|[「『][^」』]{1,14}[」』](って何|とは|の意味|の使い方)|(ことば|言葉)(の意味|とは|ランキング|たち|一覧|が流行)/;
 const MID = /Z世代|α世代|若者|高校生|SNS|バズ|TikTok|LINE|ショート動画|推し|界隈|ネット文化|オタク|トレンド|話題|ネットの反応|由来|意味/;
 // Kept out: this page is for language practice, so no crime, deaths, disasters, party politics or adult topics.
-const SKIP = /死去|死亡|死者|遺体|殺|56す|逮捕|容疑|起訴|裁判|判決|強盗|暴行|虐待|わいせつ|性的|性暴力|性加害|セクシー|グラビア|水着|下着|アダルト|エロ|R-?18|18禁|風俗|淫夢|INMU|下ネタ|童貞|セックス|不倫|自殺|地震|津波|戦争|空爆|ミサイル|選挙|政党|政権|議員|大臣|首相|自民|立憲|維新|参院|衆院|訃報|薬物|詐欺|脆弱性|セール|%オフ|％オフ|割引|PR[：:】]|【PR|英語(の|圏|スラング)|韓国/;
+const SKIP = /死去|死亡|死者|急死|哀悼|追悼|遺体|殺|56す|逮捕|容疑|起訴|裁判|判決|強盗|暴行|虐待|わいせつ|性的|性暴力|性加害|セクシー|グラビア|水着|下着|アダルト|エロ|R-?18|18禁|風俗|淫夢|INMU|下ネタ|童貞|セックス|不倫|自殺|地震|津波|戦争|空爆|ミサイル|選挙|政党|政権|議員|大臣|首相|自民|立憲|維新|参院|衆院|訃報|薬物|詐欺|脆弱性|セール|%オフ|％オフ|割引|PR[：:】]|【PR|英語(の|圏|スラング)|韓国|中国の|出前授業|記念品|募集|開催|登壇|お知らせ/;
 
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 const text = s => (s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => e[0] === "#"
@@ -66,8 +66,9 @@ export function site(u) {
 }
 /** How well a headline fits; below 6 it isn't about language or net culture. */
 export const score = t => SKIP.test(t) || !/[\u3040-\u30ff]/.test(t) ? -1 : (STRONG.test(t) ? 6 : 0) + (MID.test(t) ? 3 : 0);
-/** Same story under a shortened or decorated title counts as a repeat. */
-const same = t => t.normalize("NFKC").replace(/[\s\p{P}\p{S}]/gu, "").slice(0, 22);
+/** Two headlines about the same story: many shared letter pairs. */
+const pairs = t => { const x = t.normalize("NFKC").replace(/[\s\p{P}\p{S}]/gu, ""); return new Set([...x].slice(1).map((c, i) => x[i] + c)); };
+export const alike = (a, b) => { const A = pairs(a), B = pairs(b); let n = 0; for (const p of A) if (B.has(p)) n++; return n / Math.max(1, Math.min(A.size, B.size)) > 0.5; };
 /** Monday of the week, Japan time, as YYYY-MM-DD. */
 export const weekOf = ms => { const d = new Date(ms + 9 * 3600e3); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
 
@@ -86,16 +87,17 @@ export async function collect(now = Date.now(), old = []) {
     const name = decodeURIComponent(url).replace(/^https:\/\/(www\.)?/, "").slice(0, 40);
     try {
       const items = parseFeed(await read(url)).filter(i => i.t && i.d > now - days * 864e5 && i.d < now + 864e5);
-      const good = items.map(i => ({ ...i, t: i.t.replace(/\s*[|｜]\s*[^|｜]{1,30}$/, "").slice(0, 140), ...(site(i.u) || { u: "" }), k: url.includes("ninjal") && !SKIP.test(i.t) ? 6 : score(i.t) })).filter(i => i.u && i.k >= 6);
+      const good = items.map(i => ({ ...i, t: i.t.replace(/\s*[|｜]\s*[^|｜]{1,30}$/, "").slice(0, 140), ...(site(i.u) || { u: "" }), k: i.u.includes("ninjal.ac.jp/updates/") && !SKIP.test(i.t) ? 7 : score(i.t) })).filter(i => i.u && i.k >= 6);
       all.push(...good); report.push(`ok   ${name}: ${items.length} recent, ${good.length} fit`);
     } catch (e) { report.push(`FAIL ${name}: ${String(e.cause?.code || e.message).slice(0, 80)}`); }
   }));
-  // Best fit first, nothing shown in an earlier week, at most four from one site.
-  const seen = new Set(old.flatMap(w => w.items.flatMap(i => [i.u, same(i.t)]))), per = {};
-  const items = all.sort((a, b) => b.k - a.k || b.d - a.d).filter(i => {
-    if (seen.has(i.u) || seen.has(same(i.t)) || (per[i.s] || 0) >= 4) return false;
-    seen.add(i.u); seen.add(same(i.t)); per[i.s] = (per[i.s] || 0) + 1; return true;
-  }).slice(0, 18).sort((a, b) => b.d - a.d).map(i => ({ t: i.t, u: i.u, s: i.s, d: new Date(i.d + 9 * 3600e3).toISOString().slice(0, 10) }));
+  // Best fit first, nothing shown in an earlier week, each story once, at most three from one site.
+  const before = old.flatMap(w => w.items), out = [], per = {};
+  for (const i of all.sort((a, b) => b.k - a.k || b.d - a.d)) {
+    if (out.length >= 16 || (per[i.s] || 0) >= 3 || [...before, ...out].some(x => x.u === i.u || alike(x.t, i.t))) continue;
+    per[i.s] = (per[i.s] || 0) + 1; out.push(i);
+  }
+  const items = out.sort((a, b) => b.d - a.d).map(i => ({ t: i.t, u: i.u, s: i.s, d: new Date(i.d + 9 * 3600e3).toISOString().slice(0, 10) }));
   return { items, report: report.sort() };
 }
 
