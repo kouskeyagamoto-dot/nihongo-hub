@@ -5,6 +5,8 @@ import { retr } from "../lib/srs";
 import { wkCached } from "../lib/wanikani";
 import { ankiAlive, ankiAdd, ankiFile, ankiHas } from "../lib/anki";
 import { toast } from "../ui";
+import { counts } from "../lib/words";
+import { isNative, saveFile } from "../lib/native";
 import { sfx } from "../lib/sound";
 
 export function Progress() {
@@ -22,6 +24,12 @@ export function Progress() {
   const talks = S.talks.slice(0, 6);
   const wk = wkCached();
   const xpTotal = Object.values(S.log).reduce((a, d) => a + d.xp, 0);
+  const sum = (f: "read" | "rsec" | "lsec" | "chars" | "lq" | "known", from = "") => Object.entries(S.log).reduce((a, [k, d]) => a + (k >= from ? d[f] || 0 : 0), 0);
+  const wc = counts();
+  const wkAgo = dayKey(Date.now() - 6 * 864e5);
+  const rmin = sum("rsec") / 60, lmin = sum("lsec") / 60;
+  const speed = rmin >= 1 ? Math.round(sum("read") / rmin) : 0;
+  const hrs = (m: number) => (m >= 60 ? (m / 60).toFixed(1) + " h" : Math.round(m) + " min");
 
   return (
     <div class="page">
@@ -34,6 +42,17 @@ export function Progress() {
         <div class="stat"><b>{wk ? wk.level : "–"}</b><span>WaniKani level</span></div>
         <div class="stat"><b>{xpTotal}</b><span>total XP</span></div>
       </div>
+
+      <h3>Reading & listening</h3>
+      <div class="stat-grid">
+        <div class="stat"><b>{wc.known.toLocaleString()}</b><span>known words</span></div>
+        <div class="stat"><b class="lq">{wc.lingqs.toLocaleString()}</b><span>LingQs learning</span></div>
+        <div class="stat"><b>{sum("read").toLocaleString()}</b><span>words read</span></div>
+        <div class="stat"><b>{hrs(rmin)}</b><span>reading time</span></div>
+        <div class="stat"><b>{hrs(lmin)}</b><span>listening time</span></div>
+        <div class="stat"><b>{speed || "–"}</b><span>words / min reading</span></div>
+      </div>
+      <p class="muted small">This week: {sum("read", wkAgo).toLocaleString()} words read, {sum("lq", wkAgo)} new LingQs, {sum("known", wkAgo)} words moved to known, {hrs((sum("rsec", wkAgo) + sum("lsec", wkAgo)) / 60)} immersion.</p>
 
       <h3>Activity</h3>
       <div class="heat" style={{ gridTemplateColumns: `repeat(${weeks}, 1fr)` }}>
@@ -73,7 +92,8 @@ function MineList() {
     setBusy(false);
   };
   const file = () => {
-    const a = document.createElement("a"); a.href = URL.createObjectURL(ankiFile(waiting)); a.download = "mined-words.txt"; a.click();
+    if (isNative) { ankiFile(waiting).text().then(t => saveFile("mined-words.txt", "text/plain", t)); }
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(ankiFile(waiting)); a.download = "mined-words.txt"; a.click(); }
     commit(s => { const mm = { ...s.mine }; for (const m of waiting) mm[m.id] = { ...m, sent: true, upd: Date.now() }; s.mine = mm; });
     toast("Import the file in Anki: File → Import.");
   };

@@ -57,7 +57,29 @@ function noise(c: AudioContext, t: number, dur: number, from: number, to: number
   e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + dur * 0.3); e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(bp); bp.connect(e); e.connect(out); s.start(t);
 }
-const buzz = (p: number | number[]) => { if (S.settings.haptics && navigator.vibrate) navigator.vibrate(p); };
+// iPhone Safari has no vibration API. Since iOS 17.4, tapping the label of an <input type=checkbox switch> gives a light
+// haptic tick, so that is used as a bonus where vibrate() is missing. It is not a standard API and Apple may remove it.
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let tickEl: HTMLLabelElement | null = null;
+function iosTick() {
+  const a = document.activeElement as HTMLElement | null;
+  if (a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && (a as HTMLInputElement).type !== "checkbox"))) return; // don't close the keyboard
+  if (!tickEl) {
+    tickEl = document.createElement("label");
+    tickEl.setAttribute("aria-hidden", "true");
+    tickEl.style.cssText = "position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
+    const i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1;
+    tickEl.appendChild(i); document.body.appendChild(tickEl);
+  }
+  try { tickEl.click(); } catch { /* not supported */ }
+}
+const buzz = (p: number | number[]) => {
+  if (!S.settings.haptics) return;
+  if (navigator.vibrate) { navigator.vibrate(p); return; }
+  if (!IOS) return;
+  iosTick();
+  if (Array.isArray(p) && p.length > 2) setTimeout(iosTick, 110);
+};
 
 export const sfx = {
   tap() { const c = ac(); if (!c) return; pluck(c, 1800, c.currentTime, 0.05, "sine", 0.05); buzz(5); },

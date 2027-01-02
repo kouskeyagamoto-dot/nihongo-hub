@@ -2,7 +2,7 @@
 
 A study app for the road from N4 to N2. It covers grammar lessons, spaced-repetition reviews and speaking practice, and it tracks your WaniKani and Anki work alongside them. It's an installable web app that works offline once loaded.
 
-**Open it:** https://kouskeyagamoto-dot.github.io/nihongo-hub/ (the test version with the reader is at [/beta/](https://kouskeyagamoto-dot.github.io/nihongo-hub/beta/)). On a phone, use the browser's *Add to Home Screen* to install it.
+**Open it:** https://kouskeyagamoto-dot.github.io/nihongo-hub/. On a phone, use the browser's *Add to Home Screen* to install it, then open it once while online so it's saved for offline use. New features are tried out first on the `beta-reader` branch, published at [/beta/](https://kouskeyagamoto-dot.github.io/nihongo-hub/beta/).
 
 ## What's in it
 
@@ -17,10 +17,36 @@ A study app for the road from N4 to N2. It covers grammar lessons, spaced-repeti
   - Nine scripted role-play scenes that work offline, scored with stars.
   - Shadowing: play a sentence, repeat it, and see how close you were.
   - With an Anthropic API key, any scene can also run as a free conversation that corrects you.
+- **Read** (test version): a reader for YouTube videos, your own video and audio files, and Japanese text.
+  - Import a YouTube link with its transcript (pasted from YouTube's "Show transcript", or an .srt / .vtt file). Lines follow the video; tap a line to jump there, loop a line, slow it down.
+  - Video and audio files are saved on the device, so they play offline.
+  - Tap any word for its reading and meaning from the offline dictionary, including conjugated forms (食べられなかった → 食べる). Mark it 1–4 while you're learning it, ✓ known, or ignore it. Words are coloured blue (new) and yellow (learning).
+  - Finishing a lesson offers to mark the words you didn't look up as known, so your known-word count stays honest.
+  - Overview per lesson: share of new words, most frequent new words, and grammar points from the course that appear in it. With a Claude key: a translation of every line, a summary, a level, and an AI tutor that chats about the lesson.
+  - "Save for Anki" adds the word with its sentence to your mining list. Vocabulary review stays in Anki.
+  - Known words can be imported from WaniKani (Guru and up), an Anki deck, or a pasted list.
+  - Three short built-in stories (N4–N3) to start with.
+  - **Paste** in Import reads the clipboard and works out what it is: a YouTube link, subtitles, or Japanese text. On Android you can also share a link or text straight into the installed app.
+  - **⋯ on a line** breaks it down word by word (reading, meaning, conjugation), lists the grammar in it, and lets you shadow it with a score. One-line translation with a Claude key.
+  - **Next blue word ›** in the word card steps through the words you haven't marked yet.
+  - **Your words** (tap the known or LingQ counts) lets you search every tracked word, change its status, or send it back to new. Marking words known in bulk can be undone.
+  - Translations you ask for while offline are queued and run by themselves when you're back online. New WaniKani Guru words are added once a day after the first import.
 - **Progress**: activity heatmap, accuracy, predicted recall, your WaniKani level, speaking history and mined words.
 - **Mining**: save a new word from any sentence. Words already in your list or in your Anki collection are skipped. Send them through AnkiConnect, or download a file to import.
 
+### Using it on its own, offline
+
+Add it to your Home Screen (iPhone: Safari → Share → Add to Home Screen). It then opens full screen, works without internet, and the system is far less likely to clear its data. Settings → **Offline & storage** shows what's ready on this device: install state, offline files, data protection, dictionary, Japanese voice, saved media, and when you last backed up.
+
+Everything is stored on the device. **Back up now** saves one file with your progress, words and lessons (not video/audio files or keys) through the share sheet, so you can keep it in Files or iCloud Drive; importing it on another device brings it all back. Today reminds you every two weeks if you don't use sync.
+
+What needs internet: YouTube playback, Claude features, the WaniKani/Anki imports and sync. Everything else (reading, the dictionary, word tracking, reviews, lessons, role-plays, read-aloud with the device voice, saved video/audio) works offline.
+
 Lessons for N5, N4, N3 and keigo are built in, so they work offline. N2 points can have a lesson written by Claude if you add a key, and that lesson is cached.
+
+## Dictionary
+
+The reader uses [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project), the property of the [Electronic Dictionary Research and Development Group](https://www.edrdg.org/), used in conformance with the Group's [licence](https://www.edrdg.org/edrdg/licence.html) (CC BY-SA 4.0). The files in `public/dict/` are a compact export of JMdict (via jmdict-simplified 3.6.2): the common-words set is built in, and the full set is an optional download in Settings. They are under the same licence.
 
 ## Voices
 
@@ -31,6 +57,8 @@ For a neural voice, turn on "Neural voice" and paste a Google Cloud Text-to-Spee
 ## Privacy
 
 Everything stays on your device: no accounts, ads or analytics. Keys never leave the device except to the service they belong to, and backups never include them. See [SECURITY.md](SECURITY.md) for the details and how to report a problem.
+
+The web app can also run inside a companion Android app (kept separately) that adds the phone's own Japanese voice, speech recognition and offline video. In a browser those parts simply don't appear.
 
 ## Keys and tokens
 

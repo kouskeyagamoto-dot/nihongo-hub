@@ -7,6 +7,10 @@ import { Ring, Sheet } from "../ui";
 import { LessonFlow } from "./lesson";
 import { plain } from "../data/grammar";
 import { sfx } from "../lib/sound";
+import { useLib } from "../lib/library";
+import { exportBackup, lastBackup } from "../lib/backup";
+import { status as syncStatus } from "../lib/sync";
+import { toast } from "../ui";
 
 export function Today({ go }: { go: (t: string) => void }) {
   useStore();
@@ -31,7 +35,14 @@ export function Today({ go }: { go: (t: string) => void }) {
   const h = new Date().getHours();
   const hello = h < 11 ? "おはよう" : h < 18 ? "こんにちは" : "こんばんは";
   const st = streak();
-  const tasks = [d.anki, d.wk, due === 0 && d.rev > 0 || due === 0, left === 0, d.speak > 0];
+  const lib = useLib();
+  const lastRead = lib.filter(l => l.opened && !l.done).sort((a, b) => b.opened! - a.opened!)[0];
+  // Progress lives on this device unless sync is on, so nudge a backup every two weeks once there's something worth keeping.
+  const worth = Object.keys(S.learned).length + Object.keys(S.words).length + lib.filter(l => l.kind !== "story").length > 15;
+  const needBackup = worth && !syncStatus.signedIn && Date.now() - lastBackup() > 14 * 864e5;
+  const imm = Math.round(((d.rsec || 0) + (d.lsec || 0)) / 60);
+  const immGoal = 10;
+  const tasks = [d.anki, d.wk, due === 0 && d.rev > 0 || due === 0, left === 0, d.speak > 0, imm >= immGoal];
   const doneN = tasks.filter(Boolean).length;
 
   return (
@@ -42,7 +53,7 @@ export function Today({ go }: { go: (t: string) => void }) {
       </header>
       <div class="card hero">
         <Ring v={d.xp} max={S.settings.goalXp} size={92} label={<><b>{d.xp}</b><small>/{S.settings.goalXp} XP</small></>} />
-        <div><h3>{doneN === 5 ? "Everything done. お疲れさま！" : `${doneN} of 5 done today`}</h3><p class="muted small">Anki and WaniKani for vocabulary, then grammar and speaking here.</p></div>
+        <div><h3>{doneN === tasks.length ? "Everything done. お疲れさま！" : `${doneN} of ${tasks.length} done today`}</h3><p class="muted small">Anki and WaniKani for vocabulary, then grammar, reading and speaking here.</p></div>
       </div>
 
       <div class="tasks">
@@ -59,11 +70,22 @@ export function Today({ go }: { go: (t: string) => void }) {
           onAction={() => next[0] && setOpen(next[0].id)}>
           {left > 0 && <div class="chips">{next.map(p => <button class="chipbtn" onClick={() => setOpen(p.id)} lang="ja">{plain(p.p)}{!lessonFor(p.id) && " ✎"}</button>)}</div>}
         </Task>
+        <Task icon="📖" title="Read & listen" done={imm >= immGoal}
+          sub={imm ? `${imm} of ${immGoal} min today` + (d.lq ? ` · ${d.lq} new LingQs` : "") + (d.read ? ` · ${d.read} words read` : "") : `${immGoal} minutes with a video, story or article`}
+          action={imm >= immGoal ? undefined : lastRead ? "Continue" : "Read"} onAction={() => go(lastRead ? "read/" + lastRead.id : "read")}>
+          {lastRead && imm < immGoal && <div class="muted small ellip" lang="ja">↳ {lastRead.title}</div>}
+        </Task>
         <Task icon="🎙️" title="Speaking" done={d.speak > 0}
           sub={d.speak ? `${d.speak} session${d.speak > 1 ? "s" : ""} today` : "One scene or a shadowing set"} action={d.speak ? undefined : "Speak"} onAction={() => go("speak")} />
       </div>
       {Object.values(S.mine).filter(m => !m.del && !m.sent).length > 0 && (
         <button class="card soft linkcard" onClick={() => go("progress")}>⛏️ {Object.values(S.mine).filter(m => !m.del && !m.sent).length} mined words waiting to go to Anki →</button>
+      )}
+      {needBackup && (
+        <div class="card soft row">
+          <span>💾</span><div class="task-b"><b>Back up your progress</b><small>It's stored only on this device. Save a copy to Files or iCloud Drive.</small></div>
+          <button class="btn sm" onClick={async () => { toast(await exportBackup()); sfx.done(); }}>Back up</button>
+        </div>
       )}
       {open && <Sheet onClose={() => setOpen(null)}><LessonFlow id={open} onDone={() => setOpen(null)} /></Sheet>}
     </div>

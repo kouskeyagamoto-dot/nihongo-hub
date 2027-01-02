@@ -15,7 +15,12 @@ export interface Card {
   upd: number;
   del?: boolean;
 }
-export interface Day { rev: number; ok: number; learn: number; speak: number; xp: number; anki?: boolean; wk?: boolean }
+export interface Day {
+  rev: number; ok: number; learn: number; speak: number; xp: number; anki?: boolean; wk?: boolean;
+  read?: number; rsec?: number; lsec?: number; chars?: number; known?: number; lq?: number; // reader: words read, seconds reading/listening, characters read, words marked known, new LingQs
+}
+/** Reader word status: 1-4 learning (a "LingQ"), 5 known, -1 ignored. Words with no entry are new. */
+export interface WordSt { s: number; upd: number; at?: number; m?: string; r?: string }
 export interface Talk { id: string; at: number; kind: "scene" | "ai" | "shadow"; title: string; score: number; lines?: { who: "me" | "them"; jp: string; fix?: string }[] }
 export interface Mine { id: string; w: string; r?: string; m?: string; src?: string; at: number; sent?: boolean; del?: boolean; upd: number }
 export interface Settings {
@@ -24,6 +29,9 @@ export interface Settings {
   voice: string; rate: number; neural: boolean;
   furigana: boolean; ankiDeck: string; ankiUrl: string;
   sbUrl: string; sbKey: string;
+  readFuri: "new" | "all" | "off"; readEn: boolean; readSize: number; readFollow: boolean; readPause: boolean;
+  wkAuto: boolean; autoAI: boolean;
+  dlQuality: "480" | "720" | "audio";   // Android app downloads
 }
 export interface State {
   v: 1;
@@ -35,6 +43,7 @@ export interface State {
   mine: Record<string, Mine>;
   notes: Record<string, { x?: string; ex?: string[]; upd: number }>;
   stars: Record<string, number>;
+  words: Record<string, WordSt>;
   upd: number;
 }
 /** Kept on this device only; never synced. */
@@ -44,9 +53,11 @@ export const DEFAULT_SETTINGS: Settings = {
   newPerDay: 3, goalXp: 60, sound: true, vol: 0.7, haptics: true,
   voice: "", rate: 0.95, neural: false, furigana: true,
   ankiDeck: "日本語 Hub::Mined", ankiUrl: "http://127.0.0.1:8765",
-  sbUrl: "", sbKey: ""
+  sbUrl: "", sbKey: "",
+  readFuri: "new", readEn: false, readSize: 1.15, readFollow: true, readPause: true,
+  wkAuto: true, autoAI: false, dlQuality: "480"
 };
-const blank = (): State => ({ v: 1, settings: { ...DEFAULT_SETTINGS }, learned: {}, cards: {}, log: {}, talks: [], mine: {}, notes: {}, stars: {}, upd: 0 });
+const blank = (): State => ({ v: 1, settings: { ...DEFAULT_SETTINGS }, learned: {}, cards: {}, log: {}, talks: [], mine: {}, notes: {}, stars: {}, words: {}, upd: 0 });
 
 export let S: State = blank();
 export let SEC: Secrets = { anthropic: "", gtts: "", wanikani: "" };
@@ -80,7 +91,8 @@ export function useStore() {
 // ---- dates and daily log ----
 export const dayKey = (t = Date.now()) => { const d = new Date(t - 4 * 3600e3); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 export const today = (): Day => S.log[dayKey()] || { rev: 0, ok: 0, learn: 0, speak: 0, xp: 0 };
-export function bump(p: Partial<Record<"rev" | "ok" | "learn" | "speak" | "xp", number>> & { anki?: boolean; wk?: boolean }) {
+type NumKey = "rev" | "ok" | "learn" | "speak" | "xp" | "read" | "rsec" | "lsec" | "chars" | "known" | "lq";
+export function bump(p: Partial<Record<NumKey, number>> & { anki?: boolean; wk?: boolean }) {
   commit(s => {
     const k = dayKey(); const d = { ...(s.log[k] || { rev: 0, ok: 0, learn: 0, speak: 0, xp: 0 }) };
     for (const [key, v] of Object.entries(p)) {
@@ -92,7 +104,7 @@ export function bump(p: Partial<Record<"rev" | "ok" | "learn" | "speak" | "xp", 
 /** Consecutive days with any study, counting today only once something is done. */
 export function streak(): number {
   let n = 0; const day = 864e5; let t = Date.now();
-  const active = (k: string) => { const d = S.log[k]; return !!d && (d.xp > 0 || d.anki || d.wk); };
+  const active = (k: string) => { const d = S.log[k]; return !!d && (d.xp > 0 || !!d.anki || !!d.wk || (d.rsec || 0) + (d.lsec || 0) > 60); };
   if (!active(dayKey(t))) t -= day;
   while (active(dayKey(t))) { n++; t -= day; }
   return n;

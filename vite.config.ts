@@ -26,7 +26,6 @@ const csp = (): Plugin => ({
   transformIndexHtml: html => html.replace("<head>", `<head>\n<meta http-equiv="Content-Security-Policy" content="${CSP}">\n<meta name="referrer" content="strict-origin-when-cross-origin">`),
 });
 
-
 // Relative paths by default, so the build runs from any folder or host; the Pages workflow sets BASE_PATH.
 const base = process.env.BASE_PATH || "./";
 // The test build is served from /beta/ next to the main app and gets its own name on the home screen.
@@ -38,7 +37,7 @@ export default defineConfig({
     preact(),
     csp(),
     VitePWA({
-      registerType: "autoUpdate",
+      registerType: "prompt",
       includeAssets: ["icon.svg", "apple-touch-icon.png"],
       manifest: {
         name: beta ? "日本語 Hub β" : "日本語 Hub",
@@ -49,6 +48,8 @@ export default defineConfig({
         display: "standalone",
         start_url: base,
         scope: base,
+        // Android: lets you share a YouTube link or text straight into the app.
+        share_target: { action: base, method: "GET", params: { title: "title", text: "text", url: "url" } },
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png" },
