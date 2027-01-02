@@ -25,12 +25,16 @@ A study app for the road from N4 to N1. It covers grammar lessons, spaced-repeti
   - Overview per lesson: share of new words, most frequent new words, and grammar points from the course that appear in it. With a Claude key: a translation of every line, a summary, a level, and an AI tutor that chats about the lesson.
   - "Save for Anki" adds the word with its sentence to your mining list. Vocabulary review stays in Anki.
   - Known words can be imported from WaniKani (Guru and up), an Anki deck, or a pasted list.
-  - Three short built-in stories (N4–N3) to start with.
+  - Seven short built-in stories (N4–N2) to start with.
   - **Paste** in Import reads the clipboard and works out what it is: a YouTube link, subtitles, or Japanese text. On Android you can also share a link or text straight into the installed app.
   - **⋯ on a line** breaks it down word by word (reading, meaning, conjugation), lists the grammar in it, and lets you shadow it with a score. One-line translation with a Claude key.
   - **Next blue word ›** in the word card steps through the words you haven't marked yet.
   - **Your words** (tap the known or LingQ counts) lets you search every tracked word, change its status, or send it back to new. Marking words known in bulk can be undone.
   - Translations you ask for while offline are queued and run by themselves when you're back online. New WaniKani Guru words are added once a day after the first import.
+- **Net Japanese** (from Today or Read): slang and internet culture, new every Monday.
+  - Six words a week from a built-in, checked list of 60, each with who it's safe to say it to, two examples, a link to read more and a short quiz. Works offline.
+  - The week's headlines about slang, language and net culture from Japanese news and language sites. Links open the original site, and one tap puts the headlines in the reader. A scheduled GitHub Action ([`net.yml`](.github/workflows/net.yml)) collects them from public feeds; only titles, links and dates are saved.
+  - Good places to read, by level.
 - **Progress**: activity heatmap, accuracy, predicted recall, your WaniKani level, speaking history and mined words.
 - **Mining**: save a new word from any sentence. Words already in your list or in your Anki collection are skipped. Send them through AnkiConnect, or download a file to import.
 

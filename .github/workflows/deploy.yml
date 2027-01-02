@@ -40,6 +40,7 @@ jobs:
             BASE_PATH=/$REPO/beta/ BETA=1 npm run build
             mkdir -p "$GITHUB_WORKSPACE/dist/beta"
             cp -r dist/. "$GITHUB_WORKSPACE/dist/beta/"
+            cp "$GITHUB_WORKSPACE/dist/net.json" "$GITHUB_WORKSPACE/dist/beta/net.json" || true
           fi
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:

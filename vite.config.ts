@@ -13,8 +13,8 @@ const CSP = [
   "img-src 'self' data: blob: https://i.ytimg.com",
   "media-src 'self' blob: data:",
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
-  // Anthropic (Claude), WaniKani, your own Supabase project, Google voice, AnkiConnect on this computer, YouTube titles.
-  "connect-src 'self' blob: https://api.anthropic.com https://api.wanikani.com https://*.supabase.co wss://*.supabase.co https://texttospeech.googleapis.com http://127.0.0.1:* http://localhost:* https://www.youtube.com",
+  // Anthropic (Claude), WaniKani, your own Supabase project, Google voice, AnkiConnect on this computer, YouTube titles, and this site (the Android app reads the weekly net.json from it).
+  "connect-src 'self' blob: https://api.anthropic.com https://api.wanikani.com https://*.supabase.co wss://*.supabase.co https://texttospeech.googleapis.com http://127.0.0.1:* http://localhost:* https://www.youtube.com https://kouskeyagamoto-dot.github.io",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",

@@ -9,6 +9,7 @@ import { Progress } from "./views/progress";
 import { Settings } from "./views/settings";
 import { Library } from "./views/library";
 import { Reader } from "./views/reader";
+import { Net } from "./views/net";
 import { Toaster } from "./ui";
 import { sfx } from "./lib/sound";
 
@@ -31,6 +32,7 @@ export function App() {
     const h = () => setTab(fromHash());
     const on = () => setOnline(navigator.onLine);
     addEventListener("hashchange", h); addEventListener("online", on); addEventListener("offline", on);
+    h(); // a link shared while the app was starting may have changed the address before this was listening
     return () => { removeEventListener("hashchange", h); removeEventListener("online", on); removeEventListener("offline", on); };
   }, []);
   const go = (t: string) => { if (t !== tab) { location.hash = t; window.scrollTo(0, 0); } };
@@ -54,13 +56,14 @@ export function App() {
         {tab === "review" && <Review go={go} />}
         {top === "read" && (!sub || importing) && <Library open={id => go("read/" + id)} prefill={prefill} />}
         {top === "read" && sub && !importing && <Reader key={sub} id={sub} back={() => go("read")} />}
+        {tab === "net" && <Net go={go} />}
         {tab === "speak" && <Speak />}
         {tab === "progress" && <Progress />}
         {tab === "settings" && <Settings />}
       </main>
       <nav class="tabs">
         {TABS.map(t => (
-          <button class={top === t.id ? "on" : ""} onClick={() => { sfx.tap(); go(t.id); }}>
+          <button class={top === t.id || (top === "net" && t.id === "read") ? "on" : ""} onClick={() => { sfx.tap(); go(t.id); }}>
             <span class="ti">{t.icon}{t.id === "review" && due > 0 && <i class="badge">{due > 99 ? "99+" : due}</i>}</span>
             <span>{t.label}</span>
           </button>

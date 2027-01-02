@@ -1,0 +1,33 @@
+name: Weekly net Japanese
+# Every Monday morning in Japan: collect new headlines about slang and net culture, save them, and rebuild the site.
+on:
+  schedule:
+    - cron: "47 20 * * 0"
+  workflow_dispatch:
+permissions:
+  contents: write # commits public/net.json
+  actions: write # starts the deploy
+concurrency:
+  group: net
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+      # Reads outside sites, so it runs without any token.
+      - run: node scripts/net.mjs public/net.json
+      - name: Save and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet -- public/net.json && git ls-files --error-unmatch public/net.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/net.json
+          git commit -m "Weekly net Japanese"
+          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:main
+          gh workflow run deploy.yml --ref main --repo "$GITHUB_REPOSITORY"

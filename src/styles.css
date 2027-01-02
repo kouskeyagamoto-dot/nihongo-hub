@@ -276,3 +276,25 @@ ruby rt { font-size: .5em; color: var(--mute); }
 .chip.warn { color: var(--warn); } .small-seg button { font-size: .8rem; padding: 7px 4px; }
 .offbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 2px; font-size: .85rem; } .offbar .mini { flex: 1; min-width: 80px; }
 .btn.danger { background: linear-gradient(180deg, #e5484d, #c4363b); box-shadow: 0 4px 0 #8f2226; } .privacy { margin: 4px 0 10px; padding-left: 1.2em; color: var(--mute); } .privacy li { margin: 4px 0; line-height: 1.45; }
+
+/* Net Japanese */
+.net-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 22px 0 8px; }
+.net-h h3 { margin: 0; }
+.net-h .link { font-size: 24px; line-height: 1; padding: 6px 12px; }
+.net-h .link:disabled { opacity: .3; }
+.net-words { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.nword { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; color: inherit; font: inherit; cursor: pointer; min-width: 0; }
+.nword b { font-size: 1.1rem; overflow-wrap: anywhere; }
+.nword small { flex: 1; }
+.net-news { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.news { display: flex; flex-direction: column; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; color: inherit; text-decoration: none; }
+.news b { font-weight: 600; line-height: 1.5; }
+.news small, .nword small { opacity: .7; }
+.net-old summary { cursor: pointer; padding: 10px 0; }
+.netcard { display: flex; align-items: center; gap: 12px; text-align: left; }
+.netcard small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opts { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.opt { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; color: inherit; font: inherit; cursor: pointer; }
+.opt.right { border-color: #4cc38a; background: rgba(76, 195, 138, .16); }
+.opt.wrong { border-color: #ff6b6b; background: rgba(255, 107, 107, .14); }
+.net-act { display: flex; gap: 8px; margin: 12px 0; } .net-act .btn { flex: 1; padding: 12px 8px; }

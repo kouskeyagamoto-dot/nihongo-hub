@@ -11,6 +11,7 @@ import { useLib } from "../lib/library";
 import { exportBackup, lastBackup } from "../lib/backup";
 import { status as syncStatus } from "../lib/sync";
 import { toast } from "../ui";
+import { weekWords } from "../data/slang";
 
 export function Today({ go }: { go: (t: string) => void }) {
   useStore();
@@ -78,6 +79,7 @@ export function Today({ go }: { go: (t: string) => void }) {
         <Task icon="🎙️" title="Speaking" done={d.speak > 0}
           sub={d.speak ? `${d.speak} session${d.speak > 1 ? "s" : ""} today` : "One scene or a shadowing set"} action={d.speak ? undefined : "Speak"} onAction={() => go("speak")} />
       </div>
+      <button class="card soft linkcard netcard" onClick={() => go("net")}><span>🌐</span><span class="task-b"><b>Net Japanese this week</b><small lang="ja">{weekWords().map(s => s.w).join("・")}</small></span></button>
       {Object.values(S.mine).filter(m => !m.del && !m.sent).length > 0 && (
         <button class="card soft linkcard" onClick={() => go("progress")}>⛏️ {Object.values(S.mine).filter(m => !m.del && !m.sent).length} mined words waiting to go to Anki →</button>
       )}

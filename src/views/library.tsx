@@ -10,6 +10,7 @@ import { sfx } from "../lib/sound";
 import { isNative, clipboardText } from "../lib/native";
 import { startDownload, useJobs } from "../lib/downloads";
 import { Sheet, toast } from "../ui";
+import { weekWords } from "../data/slang";
 
 const FILTERS = [["all", "All"], ["yt", "Videos"], ["media", "Files"], ["text", "Text"]] as const;
 const icon = (m: LessonMeta) => (m.kind === "story" ? "📗" : m.kind === "text" ? "📄" : m.media?.type === "audio" ? "🎧" : "🎬");
@@ -53,6 +54,7 @@ export function Library({ open, prefill }: { open: (id: string) => void; prefill
         <Thumb m={last} />
         <div class="task-b"><small>Continue</small><b lang="ja">{last.title}</b><Bar m={last} /></div>
       </button>}
+      <button class="card soft linkcard netcard" onClick={() => (location.hash = "net")}><span>🌐</span><span class="task-b"><b>Net Japanese this week</b><small lang="ja">{weekWords().map(s => s.w).join("・")}</small></span></button>
       <div class="seg">{FILTERS.map(([k, l]) => <button class={f === k ? "on" : ""} onClick={() => setF(k)}>{l}</button>)}</div>
       <div class="lib">
         {shown.map(m => (
