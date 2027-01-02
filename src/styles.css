@@ -91,6 +91,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); }
 .jp.big { font-family: var(--serif); font-size: 2.1rem; margin: .2em 0 0; }
 .mean { color: var(--accent2); margin: 0 0 .8em; font-weight: 700; }
 .form { background: var(--card); border-left: 4px solid var(--accent); border-radius: 10px; padding: 10px 12px; margin: 12px 0; } .form .lbl { display: block; font-size: .72rem; color: var(--mute); text-transform: uppercase; letter-spacing: .1em; }
+.form.use { border-left-color: var(--mute); }
+.ex-scene { font-size: .78rem; color: var(--mute); margin-bottom: 4px; }
 .ex { background: var(--card); border-radius: 14px; padding: 12px 14px; margin: 10px 0; cursor: pointer; }
 .ex-jp { font-size: 1.15rem; } .ex-jp b, .full b { color: var(--accent2); }
 .ex-kana { color: var(--mute); font-size: .86rem; } .ex-en { font-size: .9rem; margin-top: 2px; }

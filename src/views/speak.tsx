@@ -132,7 +132,7 @@ function FreeChat({ scene, onExit }: { scene: Scene; onExit: () => void }) {
   const [mine, setMine] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => end.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [lines, busy]);
-  const level = Object.keys(S.learned).some(id => id.startsWith("n3")) ? "N3" : "N4";
+  const level = ["n1", "n2", "n3"].find(l => Object.keys(S.learned).some(id => id.startsWith(l + "-")))?.toUpperCase() || "N4";
 
   const send = async (said: string) => {
     if (busy) return;

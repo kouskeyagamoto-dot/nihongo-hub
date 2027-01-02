@@ -138,6 +138,7 @@ function Question({ card, speak, combo, ghost, onDone }: { card: Card; speak: bo
         {ghost && <span class="chip ghost" title="You missed this recently, so it comes back sooner">👻 again</span>}
         {speak && !typed && <span class="chip">🎙️ say it</span>}
       </div>
+      {ex?.scene && <div class="ex-scene">{ex.scene}</div>}
       <p class="q-en">{ex ? ex.en : card.front || p?.m}</p>
       {ex && !speak && <p class="q-hint muted">{p?.m}</p>}
 

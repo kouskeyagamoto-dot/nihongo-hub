@@ -7,6 +7,7 @@ import { hasAI, explain } from "../lib/ai";
 import { sfx } from "../lib/sound";
 import { check } from "../lib/jp";
 import type { Example } from "../data/content";
+import { taeKimUrl } from "../data/taekim";
 
 /** Explanation, form and examples for one point. */
 export function LessonBody({ id }: { id: string }) {
@@ -26,7 +27,9 @@ export function LessonBody({ id }: { id: string }) {
       {L ? <>
         <p>{L.x}</p>
         <div class="form"><span class="lbl">Form</span><span lang="ja">{L.f}</span></div>
+        {L.u && <div class="form use"><span class="lbl">In real life</span>{L.u}</div>}
         {L.ex.map(e => <ExampleRow e={e} />)}
+        {taeKimUrl(id) && <p class="small"><a href={taeKimUrl(id)!} target="_blank" rel="noopener noreferrer">Read more in Tae Kim's Guide (online) ↗</a></p>}
       </> : <div class="card soft">
         <p>This point doesn't have a built-in lesson yet.</p>
         {hasAI() ? <button class="btn" disabled={busy} onClick={gen}>{busy ? "Writing a lesson…" : "Write a lesson with Claude"}</button>
@@ -40,6 +43,7 @@ export function ExampleRow({ e, open }: { e: Example; open?: boolean }) {
   const [show, setShow] = useState(!!open || S.settings.furigana);
   return (
     <div class="ex" onClick={() => setShow(!show)}>
+      {e.scene && <div class="ex-scene">{e.scene}</div>}
       <div class="ex-jp" lang="ja">{e.pre}<b>{e.ans}</b>{e.post}</div>
       {show && <div class="ex-kana" lang="ja">{e.kana}</div>}
       <div class="ex-en">{e.en}</div>
